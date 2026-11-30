@@ -45,9 +45,13 @@ export default function Modal({ isOpen, onClose, title, children, className = ''
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         className="fixed inset-0 bg-black/50 z-50 backdrop-blur-sm"
+                        style={{ WebkitBackdropFilter: 'blur(4px)' }}
                         onClick={onClose}
                     />
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+                    <div
+                        className="fixed inset-0 z-[51] flex items-center justify-center p-4 pointer-events-none"
+                        style={{ height: '100dvh', paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+                    >
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -65,7 +69,10 @@ export default function Modal({ isOpen, onClose, title, children, className = ''
                                     </button>
                                 </div>
                             )}
-                            <div className="p-6 max-h-[85vh] overflow-y-auto custom-scrollbar">
+                            <div
+                                className="p-6 overflow-y-auto custom-scrollbar"
+                                style={{ maxHeight: 'calc(100dvh - 8rem)' }}
+                            >
                                 {children}
                             </div>
                         </motion.div>

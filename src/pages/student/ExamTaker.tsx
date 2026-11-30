@@ -46,6 +46,13 @@ import StudentArrangeWordsInput from '@/components/questions/student-inputs/Stud
 
 const MySwal = withReactContent(Swal);
 
+const sanitizeFileNamePart = (value: string) => value
+    .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 60) || 'unknown';
+
 export default function ExamTaker() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
@@ -87,6 +94,7 @@ export default function ExamTaker() {
     // Debounce refs for answer API calls
     const answerDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
     const pendingAnswerQueueRef = useRef<Map<string, LooseValue>>(new Map());
+    const submitClickInProgressRef = useRef(false);
 
     // Track online/offline status
     useEffect(() => {
@@ -748,10 +756,26 @@ export default function ExamTaker() {
         }
     };
 
-    const handleEmergencyDownload = () => {
+    const downloadExamBackup = (showSuccessMessage: boolean) => {
+        const downloadedAt = new Date();
+        const pad = (value: number) => value.toString().padStart(2, '0');
+        const examDate = `${downloadedAt.getFullYear()}-${pad(downloadedAt.getMonth() + 1)}-${pad(downloadedAt.getDate())}`;
+        const downloadTime = `${pad(downloadedAt.getHours())}-${pad(downloadedAt.getMinutes())}-${pad(downloadedAt.getSeconds())}`;
+        const uniqueCode = typeof window.crypto.randomUUID === 'function'
+            ? window.crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()
+            : Math.random().toString(36).slice(2, 10).toUpperCase().padEnd(8, '0');
+        const filename = [
+            sanitizeFileNamePart(user?.name || 'student'),
+            sanitizeFileNamePart(exam?.title || 'exam'),
+            examDate,
+            downloadTime,
+            uniqueCode,
+        ].join('-') + '.json';
         const exportData = {
-            exportedAt: new Date().toISOString(),
+            backupFormatVersion: 2,
+            exportedAt: downloadedAt.toISOString(),
             examId: exam?.id,
+            examSessionId: questions.find((q) => q.exam_session_id)?.exam_session_id ?? null,
             examTitle: exam?.title,
             subject: exam?.subject?.name,
             studentId: user?.id,
@@ -765,10 +789,12 @@ export default function ExamTaker() {
                 
                 return {
                     index: idx + 1,
+                    questionNumber: q.question_number ?? idx + 1,
                     questionId: q.id,
+                    examQuestionId: q.exam_question_id || q.exam_question?.id,
                     questionType: questionType,
-                    questionContent: questionContent.length > 200 
-                        ? questionContent.substring(0, 200) + '...' 
+                    questionContent: questionContent.length > 200
+                        ? questionContent.substring(0, 200) + '...'
                         : questionContent,
                     studentAnswer: q.student_answer,
                     isFlagged: q.is_flagged,
@@ -796,30 +822,60 @@ export default function ExamTaker() {
         const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         link.href = url;
-        link.download = `exam-answers-${exam?.id || 'backup'}-${timestamp}.json`;
+        link.download = filename;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-        MySwal.fire({
-            icon: 'success',
-            title: 'Download Berhasil!',
-            html: `
-                <div class="text-left">
-                    <p class="mb-3">File JSON sudah berhasil di-download.</p>
-                    <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-3 text-sm">
-                        <p><strong>Total Soal:</strong> ${exportData.totalQuestions}</p>
-                        <p><strong>Sudah Dijawab:</strong> ${exportData.answeredCount}</p>
-                        <p><strong>Pending Sync:</strong> ${exportData.pendingCount}</p>
+        if (showSuccessMessage) {
+            MySwal.fire({
+                icon: 'success',
+                title: 'Download Berhasil!',
+                html: `
+                    <div class="text-left">
+                        <p class="mb-3">File JSON sudah berhasil di-download.</p>
+                        <p class="mb-3 break-all"><strong>Nama file:</strong> ${filename}</p>
+                        <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-3 text-sm">
+                            <p><strong>Total Soal:</strong> ${exportData.totalQuestions}</p>
+                            <p><strong>Sudah Dijawab:</strong> ${exportData.answeredCount}</p>
+                            <p><strong>Pending Sync:</strong> ${exportData.pendingCount}</p>
+                        </div>
+                        <p class="mt-3 text-xs text-gray-500">Simpan file ini sebagai cadangan. File ini bisa digunakan untuk restore jawaban di sisi server.</p>
                     </div>
-                    <p class="mt-3 text-xs text-gray-500">Simpan file ini sebagai cadangan. File ini bisa digunakan untuk restore jawaban di sisi server.</p>
-                </div>
-            `,
-            confirmButtonText: 'OK'
-        });
+                `,
+                confirmButtonText: 'OK'
+            });
+        }
+
+        return filename;
+    };
+
+    const handleEmergencyDownload = () => {
+        downloadExamBackup(true);
+    };
+
+    const handleSubmitExamClick = async () => {
+        if (!id || submitClickInProgressRef.current) return;
+        submitClickInProgressRef.current = true;
+
+        try {
+            try {
+                downloadExamBackup(false);
+            } catch (error) {
+                console.error('Automatic exam backup download failed:', error);
+                await MySwal.fire({
+                    icon: 'warning',
+                    title: 'Backup Gagal Diunduh',
+                    text: 'Submit tetap dilanjutkan, tetapi file cadangan tidak berhasil dibuat.',
+                });
+            }
+
+            await handleSubmitExam();
+        } finally {
+            submitClickInProgressRef.current = false;
+        }
     };
 
     const isQuestionAnswered = (q: LooseValue) => {
@@ -1477,7 +1533,7 @@ export default function ExamTaker() {
                                 <button
                                     onClick={() => {
                                         if (currentQuestionIndex === questions.length - 1) {
-                                            handleSubmitExam();
+                                            handleSubmitExamClick();
                                         } else {
                                             setCurrentQuestionIndex(prev => Math.min(questions.length - 1, prev + 1));
                                         }
@@ -1587,7 +1643,7 @@ export default function ExamTaker() {
                         <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 shrink-0">
                             <button
                                 disabled={!isAllAnswered()}
-                                onClick={handleSubmitExam}
+                                onClick={handleSubmitExamClick}
                                 className={`w-full py-4 rounded-2xl font-black text-sm uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden ${isAllAnswered()
                                     ? 'bg-gradient-to-r from-primary to-[#ec4899] text-white shadow-xl shadow-primary/20 hover:shadow-primary/40 hover:-translate-y-1 active:scale-95'
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed border border-slate-200 dark:border-slate-700'
@@ -1601,6 +1657,9 @@ export default function ExamTaker() {
                             </button>
                             <p className="text-center text-[10px] text-gray-400 mt-3 font-medium">
                                 {isAllAnswered() ? "You've answered all questions!" : `You have ${questions.length - questions.filter(isQuestionAnswered).length} unanswered questions`}
+                            </p>
+                            <p className="text-center text-[10px] text-gray-400 mt-2">
+                                File backup jawaban akan otomatis diunduh saat tombol submit ditekan.
                             </p>
                         </div>
                     </motion.aside>

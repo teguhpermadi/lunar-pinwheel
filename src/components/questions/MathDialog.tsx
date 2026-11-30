@@ -16,6 +16,7 @@ export default function MathDialog({ isOpen, onClose, initialValue = '', onConfi
     const mathFieldRef = useRef<HTMLSpanElement>(null);
     const mqRef = useRef<LooseValue>(null);
     const [latex, setLatex] = useState(initialValue);
+    const [mathQuillReady, setMathQuillReady] = useState(false);
 
     // Reset latex when dialog opens with a new initialValue
     useEffect(() => {
@@ -25,7 +26,10 @@ export default function MathDialog({ isOpen, onClose, initialValue = '', onConfi
     }, [isOpen, initialValue]);
 
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen) {
+            mqRef.current = null;
+            return;
+        }
 
         const initMathQuill = () => {
             if (window.MathQuill && mathFieldRef.current && !mqRef.current) {
@@ -37,27 +41,30 @@ export default function MathDialog({ isOpen, onClose, initialValue = '', onConfi
                             setLatex(mqRef.current.latex());
                         }
                     },
-                    autoFocus: true
+                    restrictMismatchedBrackets: true
                 });
 
                 if (initialValue) {
                     mqRef.current.latex(initialValue);
                 }
+                setMathQuillReady(true);
             }
         };
 
         const checkInterval = setInterval(() => {
-            if (window.MathQuill && window.jQuery) {
+            if (window.MathQuill) {
                 initMathQuill();
-                clearInterval(checkInterval);
+                if (mqRef.current) clearInterval(checkInterval);
             }
         }, 100);
+
+        initMathQuill();
 
         return () => {
             clearInterval(checkInterval);
             mqRef.current = null;
         };
-    }, [isOpen]);
+    }, [isOpen, initialValue]);
 
     const handleKeyClick = (keyLatex: string) => {
         if (mqRef.current) {
@@ -97,6 +104,9 @@ export default function MathDialog({ isOpen, onClose, initialValue = '', onConfi
                     className="w-full bg-slate-50 dark:bg-slate-800/50 rounded-2xl px-4 py-4 border-2 border-slate-100 dark:border-slate-700/50 flex items-center justify-center cursor-text min-h-[80px]"
                     onClick={() => mqRef.current?.focus()}
                 >
+                    {!mathQuillReady && (
+                        <span className="absolute sr-only">Loading mathematical formula editor</span>
+                    )}
                     <span
                         ref={mathFieldRef}
                         className="w-full text-md text-slate-800 dark:text-slate-100 border-none outline-none block [&_.mq-root-block]:py-4 [&_.mq-root-block]:min-h-[1.5em]"
