@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import type { TypingMetrics } from '@/lib/api';
 import { useKeystrokeAnalytics } from '@/hooks/useKeystrokeAnalytics';
 import RichTextEditor from '@/components/ui/RichTextEditor';
-import QuestionToolbar from '@/components/questions/QuestionToolbar';
 import MathRenderer from '@/components/ui/MathRenderer';
 
 interface StudentEssayInputProps {
@@ -88,9 +87,6 @@ export default function StudentEssayInput({
             )}
 
             <div className="flex flex-col border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-900/50 focus-within:ring-2 focus-within:ring-primary focus-within:border-primary transition-all">
-                <div className="p-2 border-b border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-800/50 flex flex-wrap gap-2">
-                    <QuestionToolbar />
-                </div>
                 <RichTextEditor
                     value={value}
                     onChange={handleChange}

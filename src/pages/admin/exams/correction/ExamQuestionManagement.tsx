@@ -22,7 +22,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { generateUUID } from '@/lib/utils';
 import Swal from 'sweetalert2';
 import QuestionScoreSelector from '@/components/questions/QuestionScoreSelector';
-import QuestionToolbar from '@/components/questions/QuestionToolbar';
 
 interface ExamQuestionManagementProps {
     examId: string;
@@ -543,7 +542,6 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
                                     </div>
 
                                     <div className="flex items-center gap-6">
-                                        <QuestionToolbar />
                                         <div className="flex flex-col items-end justify-center">
                                             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter mb-1">Point Score</span>
                                             <QuestionScoreSelector

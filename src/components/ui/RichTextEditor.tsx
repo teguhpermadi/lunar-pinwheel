@@ -11,6 +11,7 @@ import { JavaneseExtension } from '@/lib/tiptap/JavaneseExtension';
 import { useEffect } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useEditorStore } from '@/store/useEditorStore';
+import EditorDialogs from '@/components/questions/EditorDialogs';
 import { 
     Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, 
     Heading1, Heading2, Heading3, Link2, Quote, Sigma, Languages, GraduationCap
@@ -382,6 +383,7 @@ export default function RichTextEditor({
                 editor={editor}
                 className="flex-1 w-full p-4"
             />
+            <EditorDialogs editor={editor} />
         </div>
     );
 }

@@ -5,7 +5,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { readingMaterialApi } from '@/lib/api';
 import RichTextEditor from '@/components/ui/RichTextEditor';
-import QuestionToolbar from '@/components/questions/QuestionToolbar';
 import {
     ArrowLeft, Save, FileText, Type, Upload, X, File, Image as ImageIcon, Sparkles
 } from 'lucide-react';
@@ -196,12 +195,6 @@ export default function ReadingMaterialFormPage() {
                         <p className="text-xs text-slate-400 font-medium">Add text or PDF content for your questions</p>
                     </div>
                 </div>
-
-                {mode === 'text' && (
-                    <div className="flex-1 flex justify-center">
-                        <QuestionToolbar />
-                    </div>
-                )}
 
                 <div className="flex items-center gap-3">
                     <button

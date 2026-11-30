@@ -10,7 +10,6 @@ import Swal from 'sweetalert2';
 import withReactContent from 'sweetalert2-react-content';
 import MathRenderer from '@/components/ui/MathRenderer';
 import RichTextEditor from '@/components/ui/RichTextEditor';
-import QuestionToolbar from '@/components/questions/QuestionToolbar';
 import QuestionInputs from '@/components/questions/QuestionInputs';
 import QuestionScoreSelector from '@/components/questions/QuestionScoreSelector';
 
@@ -720,7 +719,6 @@ export default function PreviewQuestionBank() {
                         <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                             Isi Soal
                         </label>
-                        <QuestionToolbar />
                         <RichTextEditor
                             value={suggestedContent}
                             onChange={setSuggestedContent}

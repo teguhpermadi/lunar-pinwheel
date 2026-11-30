@@ -2,8 +2,13 @@ import { useEditorStore } from '@/store/useEditorStore';
 import MathDialog from './MathDialog';
 import ArabicDialog from './ArabicDialog';
 import JavaneseDialog from './JavaneseDialog';
+import type { Editor } from '@tiptap/react';
 
-export default function EditorDialogs() {
+interface EditorDialogsProps {
+    editor: Editor;
+}
+
+export default function EditorDialogs({ editor }: EditorDialogsProps) {
     const {
         activeEditor,
         isMathDialogOpen,
@@ -14,54 +19,54 @@ export default function EditorDialogs() {
         setIsJavaneseDialogOpen
     } = useEditorStore();
 
-    if (!activeEditor) return null;
+    if (activeEditor !== editor) return null;
 
     const handleMathConfirm = (latex: string) => {
-        const { state } = activeEditor;
+        const { state } = editor;
         const { from } = state.selection;
         const node = state.doc.nodeAt(from);
 
         if (node && node.type.name === 'math') {
-            activeEditor.chain().focus().updateMath({ latex }).run();
+            editor.chain().focus().updateMath({ latex }).run();
         } else {
-            activeEditor.chain().focus().setMath({ latex }).run();
+            editor.chain().focus().setMath({ latex }).run();
         }
     };
 
     const handleArabicConfirm = (text: string) => {
-        const { state } = activeEditor;
+        const { state } = editor;
         const { from } = state.selection;
         const node = state.doc.nodeAt(from);
 
         if (node && node.type.name === 'arabic') {
-            activeEditor.chain().focus().updateArabic({ text }).run();
+            editor.chain().focus().updateArabic({ text }).run();
         } else {
-            activeEditor.chain().focus().setArabic({ text }).run();
+            editor.chain().focus().setArabic({ text }).run();
         }
     };
 
     const handleJavaneseConfirm = (text: string) => {
-        const { state } = activeEditor;
+        const { state } = editor;
         const { from } = state.selection;
         const node = state.doc.nodeAt(from);
 
         if (node && node.type.name === 'javanese') {
-            activeEditor.chain().focus().updateJavanese({ text }).run();
+            editor.chain().focus().updateJavanese({ text }).run();
         } else {
-            activeEditor.chain().focus().setJavanese({ text }).run();
+            editor.chain().focus().setJavanese({ text }).run();
         }
     };
 
-    const currentMathLatex = activeEditor.isActive('math')
-        ? activeEditor.getAttributes('math').latex
+    const currentMathLatex = editor.isActive('math')
+        ? editor.getAttributes('math').latex
         : '';
 
-    const currentArabicText = activeEditor.isActive('arabic')
-        ? activeEditor.getAttributes('arabic').text
+    const currentArabicText = editor.isActive('arabic')
+        ? editor.getAttributes('arabic').text
         : '';
 
-    const currentJavaneseText = activeEditor.isActive('javanese')
-        ? activeEditor.getAttributes('javanese').text
+    const currentJavaneseText = editor.isActive('javanese')
+        ? editor.getAttributes('javanese').text
         : '';
 
     return (
