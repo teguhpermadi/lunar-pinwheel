@@ -12,13 +12,17 @@ declare global {
 (window as LooseValue).Pusher = Pusher;
 
 const reverbKey = import.meta.env.VITE_REVERB_APP_KEY;
+const reverbScheme = import.meta.env.VITE_REVERB_SCHEME ||
+    (window.location.protocol === 'https:' ? 'https' : 'http');
+const forceTLS = reverbScheme === 'https';
+const reverbPort = Number(import.meta.env.VITE_REVERB_PORT || (forceTLS ? 443 : 6001));
 
 export const echo = reverbKey ? new Echo({
     broadcaster: 'reverb',
     key: reverbKey,
     wsHost: import.meta.env.VITE_REVERB_HOST || window.location.hostname,
-    wsPort: import.meta.env.VITE_REVERB_PORT || 6001,
-    wssPort: import.meta.env.VITE_REVERB_PORT || 6001,
-    forceTLS: false,
-    enabledTransports: ['ws'],
+    wsPort: reverbPort,
+    wssPort: reverbPort,
+    forceTLS,
+    enabledTransports: forceTLS ? ['wss'] : ['ws'],
 }) : null;
