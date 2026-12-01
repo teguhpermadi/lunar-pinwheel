@@ -1401,17 +1401,17 @@ export default function ExamCorrectionPage() {
                 </div>
             </header>
 
-            <div className="flex-1 flex overflow-hidden relative">
+            <div className="flex-1 min-h-0 flex overflow-hidden relative">
                 {(viewMode === 'by-student' || viewMode === 'by-question' || viewMode === 'item-analysis') && renderSidebarLeft()}
 
                 <section className={cn(
-                    "flex-grow bg-slate-50 dark:bg-background-dark/30 custom-scrollbar p-4 md:p-8 transition-all duration-300",
+                    "flex-grow min-h-0 bg-slate-50 dark:bg-background-dark/30 custom-scrollbar p-4 md:p-8 transition-all duration-300",
                     viewMode === 'manage-questions' ? "overflow-hidden h-full p-0 md:p-0 max-w-none" : "overflow-y-auto",
                     (viewMode === 'leaderboard' || viewMode === 'item-analysis') && "max-w-[1600px] mx-auto w-full px-4 md:px-12",
                 )}>
                     <div className={cn(
                         "mx-auto w-full",
-                        viewMode === 'manage-questions' ? "h-full space-y-0" : "space-y-6",
+                        viewMode === 'manage-questions' ? "h-full min-h-0 space-y-0" : "space-y-6",
                         (viewMode === 'leaderboard' || viewMode === 'item-analysis' || viewMode === 'manage-questions') ? "max-w-none" : "max-w-4xl"
                     )}>
                         {/* Pass/Fail Stats Card - Modern Design */}

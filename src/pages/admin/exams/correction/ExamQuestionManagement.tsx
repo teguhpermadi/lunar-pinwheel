@@ -29,6 +29,22 @@ interface ExamQuestionManagementProps {
     onUpdate: () => void;
 }
 
+const getQuestionText = (question: LooseValue) => {
+    const content = question.content || question.question_content || '';
+
+    if (typeof content !== 'string') return '';
+
+    return content
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .trim();
+};
+
 export default function ExamQuestionManagement({ examId, questions: initialQuestions, onUpdate }: ExamQuestionManagementProps) {
     const [selectedQuestionIndex, setSelectedQuestionIndex] = useState(0);
     const [isSaving, setIsSaving] = useState(false);
@@ -56,6 +72,14 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
     const [arrangeWordsShuffleMode, setArrangeWordsShuffleMode] = useState<'phrase' | 'alphabet'>('phrase');
 
     const currentQuestion = initialQuestions[selectedQuestionIndex];
+    const normalizedSearchQuery = searchQuery.trim().toLowerCase();
+    const filteredQuestions = initialQuestions
+        .map((question, index) => ({ question, index }))
+        .filter(({ question, index }) => {
+            const searchableText = `${getQuestionText(question)} ${index + 1} Soal ${index + 1} ${(question.question_type || '').replace(/_/g, ' ')}`;
+
+            return searchableText.toLowerCase().includes(normalizedSearchQuery);
+        });
 
     // Reset and populate states when question changes
     useEffect(() => {
@@ -412,109 +436,112 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
     }
 
     return (
-        <div className="h-full w-full flex overflow-hidden bg-slate-50 dark:bg-background-dark font-lexend">
+        <div className="h-full min-h-0 w-full flex overflow-hidden bg-slate-50 dark:bg-background-dark font-lexend">
             {/* Sidebar Daftar Soal */}
-            <aside className="w-[300px] border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0">
-                <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
-                    <div className="flex items-center justify-between mb-3">
+            <aside className="w-64 lg:w-[280px] min-h-0 border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0">
+                <div className="p-3 md:p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
+                    <div className="flex items-center justify-between mb-2.5">
                         <h2 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Daftar Soal</h2>
                         <span className="text-[10px] font-bold text-slate-400">{initialQuestions.length} Soal</span>
                     </div>
                     <div className="relative">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
                         <input
-                            className="w-full pl-8 py-1.5 text-xs border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-800 rounded-lg outline-none focus:ring-1 focus:ring-primary"
-                            placeholder="Cari konten soal..."
+                            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs outline-none transition focus:ring-2 focus:ring-primary/30 dark:border-slate-700 dark:bg-slate-800"
+                            placeholder="Cari nomor, tipe, atau konten soal..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
                     </div>
                 </div>
 
-                <div className="flex-grow overflow-y-auto custom-scrollbar">
-                    {initialQuestions
-                        .filter((q, idx) => {
-                            const content = q.content || q.question_content || '';
-                            return content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                                `Soal ${idx + 1}`.toLowerCase().includes(searchQuery.toLowerCase());
-                        })
-                        .map((q, index) => (
-                            <button
-                                key={q.id}
-                                onClick={() => setSelectedQuestionIndex(index)}
-                                className={cn(
-                                    "w-full p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 text-left transition-all",
-                                    selectedQuestionIndex === index ? "bg-primary/5 border-l-4 border-l-primary" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                                )}
-                            >
-                                <span className={cn(
-                                    "flex-shrink-0 w-8 h-8 rounded-xl text-[10px] font-bold flex items-center justify-center",
-                                    selectedQuestionIndex === index ? "bg-primary text-white shadow-lg shadow-primary/20" : "bg-slate-100 dark:bg-slate-800 text-slate-400"
-                                )}>
-                                    {(index + 1).toString().padStart(2, '0')}
-                                </span>
-                                <div className="flex-grow overflow-hidden text-left flex flex-col items-start gap-0.5">
-                                    <p
-                                        className={cn(
-                                            "text-xs truncate w-full",
-                                            selectedQuestionIndex === index ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-500"
-                                        )}
-                                        dangerouslySetInnerHTML={{ __html: (q.content || q.question_content || '').replace(/<[^>]*>/g, '') || `Soal ${index + 1}` }}
-                                    />
-                                    <div className="flex items-center gap-1.5">
-                                        <div className="text-slate-400">
-                                            {renderQuestionTypeIcon(q.question_type)}
-                                        </div>
-                                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">
-                                            {q.question_type.replace(/_/g, ' ')}
-                                        </p>
-                                        <span className="w-1 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></span>
-                                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">
-                                            {q.score_value || q.score} Pts
-                                        </p>
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar">
+                    {filteredQuestions.map(({ question: q, index }) => (
+                        <button
+                            key={q.id}
+                            onClick={() => setSelectedQuestionIndex(index)}
+                            className={cn(
+                                "w-full px-3 py-3 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 text-left transition-colors",
+                                selectedQuestionIndex === index ? "bg-primary/5 border-l-4 border-l-primary" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                            )}
+                        >
+                            <span className={cn(
+                                "flex-shrink-0 w-8 h-8 rounded-xl text-[10px] font-bold flex items-center justify-center",
+                                selectedQuestionIndex === index ? "bg-primary text-white shadow-lg shadow-primary/20" : "bg-slate-100 dark:bg-slate-800 text-slate-400"
+                            )}>
+                                {(index + 1).toString().padStart(2, '0')}
+                            </span>
+                            <div className="flex-grow overflow-hidden text-left flex flex-col items-start gap-0.5">
+                                <p
+                                    className={cn(
+                                        "text-xs truncate w-full",
+                                        selectedQuestionIndex === index ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-500"
+                                    )}
+                                >
+                                    {getQuestionText(q) || `Soal ${index + 1}`}
+                                </p>
+                                <div className="flex items-center gap-1.5">
+                                    <div className="text-slate-400">
+                                        {renderQuestionTypeIcon(q.question_type)}
                                     </div>
+                                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">
+                                        {q.question_type.replace(/_/g, ' ')}
+                                    </p>
+                                    <span className="w-1 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></span>
+                                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">
+                                        {q.score_value || q.score} Pts
+                                    </p>
                                 </div>
-                            </button>
-                        ))}
+                            </div>
+                        </button>
+                    ))}
+                    {filteredQuestions.length === 0 && (
+                        <p className="px-4 py-8 text-center text-xs text-slate-400">
+                            Tidak ada soal yang cocok dengan pencarian.
+                        </p>
+                    )}
                 </div>
             </aside>
 
             {/* Main Content Form */}
-            <main className="flex-1 flex flex-col overflow-hidden">
-                <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between sticky top-0 z-10 shrink-0">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+            <main className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
+                <div className="p-4 md:p-5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 sticky top-0 z-10 shrink-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <div className="w-10 h-10 shrink-0 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
                             {renderQuestionTypeIcon(type || '')}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <h2 className="text-base font-black text-slate-900 dark:text-white">Kelola Soal #{selectedQuestionIndex + 1}</h2>
                             <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">{type?.replace(/_/g, ' ')}</p>
                         </div>
                     </div>
-                    <button
-                        onClick={handleAICorrection}
-                        disabled={isAICorrecting}
-                        className="flex items-center gap-2 px-3 py-2 bg-indigo-500 text-white rounded-xl text-[10px] font-black uppercase hover:bg-indigo-600 disabled:opacity-50"
-                        title="Koreksi semua jawaban dengan AI"
-                    >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        {isAICorrecting ? 'Memproses...' : 'Koreksi AI'}
-                    </button>
-                    <button
-                        onClick={handleSave}
-                        disabled={isSaving || isQuestionLoading}
-                        className="flex items-center gap-2 px-6 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 shadow-lg shadow-primary/20"
-                    >
-                        {isSaving ? (
-                            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        ) : (
-                            <Save className="w-4 h-4" />
-                        )}
-                        Simpan Perubahan
-                    </button>
+                    <div className="flex shrink-0 items-center gap-2">
+                        <button
+                            onClick={handleAICorrection}
+                            disabled={isAICorrecting}
+                            className="flex items-center gap-2 rounded-lg bg-indigo-500 px-3 py-2 text-[10px] font-black uppercase text-white hover:bg-indigo-600 disabled:opacity-50"
+                            title="Koreksi semua jawaban dengan AI"
+                        >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            {isAICorrecting ? 'Memproses...' : 'Koreksi AI'}
+                        </button>
+                        <button
+                            onClick={handleSave}
+                            disabled={isSaving || isQuestionLoading}
+                            className="flex items-center gap-2 rounded-lg bg-primary px-3 sm:px-5 py-2 text-[10px] sm:text-xs font-black uppercase tracking-wider text-white transition-all hover:bg-primary-dark disabled:opacity-50 shadow-md shadow-primary/20"
+                        >
+                            {isSaving ? (
+                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            ) : (
+                                <Save className="w-4 h-4" />
+                            )}
+                            <span className="hidden sm:inline">Simpan Perubahan</span>
+                            <span className="sm:hidden">Simpan</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar bg-slate-50/30 dark:bg-background-dark/30">
+                <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6 custom-scrollbar bg-slate-50/30 dark:bg-background-dark/30">
                     {isQuestionLoading ? (
                         <div className="max-w-4xl mx-auto space-y-8 animate-pulse">
                             <div className="space-y-4">
@@ -528,7 +555,7 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
                             </div>
                         </div>
                     ) : (
-                        <div className="max-w-4xl mx-auto space-y-10">
+                        <div className="max-w-4xl mx-auto space-y-8">
                             {/* Question Content */}
                             <section className="space-y-4">
                                 <div className="flex items-center justify-between px-1">
@@ -574,7 +601,7 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
                                     </label>
                                 </div>
 
-                                <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-sm">
+                                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 md:p-6 shadow-sm">
                                     <QuestionInputs
                                         type={type}
                                         options={options}
