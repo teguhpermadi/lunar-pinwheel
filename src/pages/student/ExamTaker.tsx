@@ -43,6 +43,7 @@ import StudentLanguageResponseInput from '@/components/questions/student-inputs/
 import StudentMathInput from '@/components/questions/student-inputs/StudentMathInput';
 import StudentCategorizationInput from '@/components/questions/student-inputs/StudentCategorizationInput';
 import StudentArrangeWordsInput from '@/components/questions/student-inputs/StudentArrangeWordsInput';
+import { getMatchingSide } from '@/lib/matching';
 
 const MySwal = withReactContent(Swal);
 
@@ -1051,7 +1052,7 @@ export default function ExamTaker() {
                     return Object.keys(q.student_answer).length === q.exam_question?.options?.length;
                 }
                 if (qt === 'matching') {
-                    return Object.keys(q.student_answer).length === q.exam_question?.options?.filter((o: LooseValue) => o.metadata?.side === 'left').length;
+                    return Object.keys(q.student_answer).length === q.exam_question?.options?.filter((o: LooseValue) => getMatchingSide(o) === 'left').length;
                 }
                 if (qt === 'true_false') {
                     return !!(q.student_answer as LooseValue)?.option_key;

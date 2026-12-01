@@ -2,7 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { Reorder } from 'framer-motion';
 import { QuestionOption } from '@/lib/api';
 import CollapsibleMathRenderer from '@/components/ui/CollapsibleMathRenderer';
+import MathRenderer from '@/components/ui/MathRenderer';
 import { MousePointer2, Link2, GripVertical, ChevronUp, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { getMatchingSide } from '@/lib/matching';
 
 interface StudentMatchingInputProps {
     options: QuestionOption[];
@@ -14,17 +16,18 @@ interface StudentMatchingInputProps {
     };
 }
 
-function getMatchingSide(option: QuestionOption): 'left' | 'right' | null {
-    const side = option.metadata?.side;
-    if (side === 'left' || side === 'right') return side;
+function MatchingOptionText({ content, className }: { content: string; className: string }) {
+    const isArabic = /\[ara\]|[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/u.test(content);
+    const isJavanese = /\[jav\]|[\uA980-\uA9DF]/u.test(content);
+    const languageClass = isArabic ? 'font-arabic' : isJavanese ? 'font-javanese' : '';
 
-    const keySide = option.option_key.match(/^[LR]/i)?.[0].toLowerCase();
-    if (keySide === 'l') return 'left';
-    if (keySide === 'r') return 'right';
-
-    return Number.isInteger(option.order)
-        ? option.order % 2 === 0 ? 'left' : 'right'
-        : null;
+    return (
+        <div dir={isArabic ? 'rtl' : undefined} className={languageClass}>
+            {languageClass
+                ? <MathRenderer content={content} className={className} />
+                : <CollapsibleMathRenderer content={content} className={className} maxLines={3} />}
+        </div>
+    );
 }
 
 export default function StudentMatchingInput({ options, selectedAnswer, onChange, showAnswer, keyAnswer }: StudentMatchingInputProps) {
@@ -191,7 +194,7 @@ export default function StudentMatchingInput({ options, selectedAnswer, onChange
                 </p>
                 {options.map(option => (
                     <div key={option.id} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                        <CollapsibleMathRenderer
+                        <MatchingOptionText
                             content={option.content}
                             className="text-sm md:text-base text-slate-700 dark:text-slate-200 break-words"
                         />
@@ -256,10 +259,9 @@ export default function StudentMatchingInput({ options, selectedAnswer, onChange
                                 className="flex-1 flex items-center"
                                 ref={(el) => { leftInnerRefs.current[index] = el; }}
                             >
-                                <CollapsibleMathRenderer
+                                <MatchingOptionText
                                     content={left.content}
                                     className="text-xs sm:text-sm md:text-base font-bold text-slate-700 dark:text-slate-200 leading-tight break-words w-full"
-                                    maxLines={3}
                                 />
                             </div>
                         </div>
@@ -297,10 +299,9 @@ export default function StudentMatchingInput({ options, selectedAnswer, onChange
                                     className="flex-1 text-center flex items-center justify-center"
                                     ref={(el) => { rightInnerRefs.current[index] = el; }}
                                 >
-                                    <CollapsibleMathRenderer
+                                    <MatchingOptionText
                                         content={right.content}
                                         className="text-xs sm:text-sm md:text-base font-bold text-slate-700 dark:text-slate-200 leading-tight break-words"
-                                        maxLines={3}
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1 ml-1 sm:ml-2">
