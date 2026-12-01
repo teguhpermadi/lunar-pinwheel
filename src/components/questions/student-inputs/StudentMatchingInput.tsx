@@ -14,9 +14,23 @@ interface StudentMatchingInputProps {
     };
 }
 
+function getMatchingSide(option: QuestionOption): 'left' | 'right' | null {
+    const side = option.metadata?.side;
+    if (side === 'left' || side === 'right') return side;
+
+    const keySide = option.option_key.match(/^[LR]/i)?.[0].toLowerCase();
+    if (keySide === 'l') return 'left';
+    if (keySide === 'r') return 'right';
+
+    return Number.isInteger(option.order)
+        ? option.order % 2 === 0 ? 'left' : 'right'
+        : null;
+}
+
 export default function StudentMatchingInput({ options, selectedAnswer, onChange, showAnswer, keyAnswer }: StudentMatchingInputProps) {
-    const leftOptions = options.filter(o => o.metadata?.side === 'left');
-    const initialRightOptions = options.filter(o => o.metadata?.side === 'right');
+    const leftOptions = options.filter(o => getMatchingSide(o) === 'left');
+    const initialRightOptions = options.filter(o => getMatchingSide(o) === 'right');
+    const unclassifiedOptions = options.filter(o => getMatchingSide(o) === null);
 
     const correctPairs = keyAnswer?.pairs || {};
 
@@ -168,6 +182,24 @@ export default function StudentMatchingInput({ options, selectedAnswer, onChange
     }, [draggedRightKey, orderedRight]);
 
     const hasCorrectAnswer = Object.keys(correctPairs).length > 0;
+
+    if (unclassifiedOptions.length > 0 || leftOptions.length === 0 || initialRightOptions.length === 0) {
+        return (
+            <div className="space-y-3">
+                <p className="text-sm text-amber-700 dark:text-amber-300">
+                    Opsi ditampilkan, tetapi informasi pasangan tidak lengkap sehingga belum dapat dijodohkan.
+                </p>
+                {options.map(option => (
+                    <div key={option.id} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                        <CollapsibleMathRenderer
+                            content={option.content}
+                            className="text-sm md:text-base text-slate-700 dark:text-slate-200 break-words"
+                        />
+                    </div>
+                ))}
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-8">
