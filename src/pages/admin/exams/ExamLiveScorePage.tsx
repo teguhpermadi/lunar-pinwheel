@@ -30,11 +30,12 @@ interface LiveScoreData {
             id: string;
             name: string;
             email: string;
+            username?: string;
             avatar?: string;
             classroom?: string;
         };
         status: 'in_progress' | 'idle' | 'finished' | 'completed' | 'timed_out';
-        start_time: string;
+        start_time: string | null;
         remaining_time: number | null;
         extra_time: number;
         score: number;
@@ -125,7 +126,8 @@ export default function ExamLiveScorePage() {
     const sortedSessions = [...(data?.sessions || [])]
         .filter(session => {
             const matchesSearch = session.student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                session.student.email.toLowerCase().includes(searchQuery.toLowerCase());
+                session.student.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                session.student.username?.toLowerCase().includes(searchQuery.toLowerCase());
             const matchesTab = activeTab === 'All' || session.student.classroom === activeTab;
             return matchesSearch && matchesTab;
         })
@@ -517,7 +519,7 @@ export default function ExamLiveScorePage() {
                                                                 </div>
                                                                 <div>
                                                                     <p className="text-sm font-bold text-slate-900 dark:text-white">{session.student.name}</p>
-                                                                    <p className="text-[10px] text-slate-400">{session.student.email}</p>
+                                                                    <p className="text-[10px] text-slate-400">@{session.student.username || '—'}</p>
                                                                 </div>
                                                             </div>
                                                         </td>
@@ -559,11 +561,17 @@ export default function ExamLiveScorePage() {
                                                         </td>
                                                         <td className="hidden xl:table-cell px-6 py-4">
                                                             <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                                                                {session.start_time ? new Date(session.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '---'}
+                                                                {session.start_time ? new Date(session.start_time).toLocaleString('id-ID', {
+                                                                    day: '2-digit',
+                                                                    month: 'short',
+                                                                    year: 'numeric',
+                                                                    hour: '2-digit',
+                                                                    minute: '2-digit'
+                                                                }) : '---'}
                                                             </p>
                                                         </td>
                                                         <td className="hidden md:table-cell px-6 py-4 text-center">
-                                                            {isStrictTimer && typeof session.remaining_time === 'number' ? (
+                                                            {typeof session.remaining_time === 'number' ? (
                                                                 <p className={cn(
                                                                     "text-sm font-black tabular-nums",
                                                                     session.remaining_time < 300 && session.remaining_time > 0 ? "text-rose-500 animate-pulse" : "text-slate-900 dark:text-white"
