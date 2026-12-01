@@ -438,9 +438,9 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
     return (
         <div className="h-full min-h-0 w-full flex overflow-hidden bg-slate-50 dark:bg-background-dark font-lexend">
             {/* Sidebar Daftar Soal */}
-            <aside className="w-64 lg:w-[280px] min-h-0 border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0">
-                <div className="p-3 md:p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
-                    <div className="flex items-center justify-between mb-2.5">
+            <aside className="w-[280px] min-h-0 border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0">
+                <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
+                    <div className="flex items-center justify-between mb-3">
                         <h2 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Daftar Soal</h2>
                         <span className="text-[10px] font-bold text-slate-400">{initialQuestions.length} Soal</span>
                     </div>
@@ -461,12 +461,12 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
                             key={q.id}
                             onClick={() => setSelectedQuestionIndex(index)}
                             className={cn(
-                                "w-full px-3 py-3 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 text-left transition-colors",
+                                "w-full p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 text-left transition-colors",
                                 selectedQuestionIndex === index ? "bg-primary/5 border-l-4 border-l-primary" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
                             )}
                         >
                             <span className={cn(
-                                "flex-shrink-0 w-8 h-8 rounded-xl text-[10px] font-bold flex items-center justify-center",
+                                "flex-shrink-0 w-6 h-6 rounded text-[10px] font-bold flex items-center justify-center",
                                 selectedQuestionIndex === index ? "bg-primary text-white shadow-lg shadow-primary/20" : "bg-slate-100 dark:bg-slate-800 text-slate-400"
                             )}>
                                 {(index + 1).toString().padStart(2, '0')}
@@ -543,7 +543,7 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
 
                 <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6 custom-scrollbar bg-slate-50/30 dark:bg-background-dark/30">
                     {isQuestionLoading ? (
-                        <div className="max-w-4xl mx-auto space-y-8 animate-pulse">
+                        <div className="w-full max-w-none mx-auto space-y-8 animate-pulse">
                             <div className="space-y-4">
                                 <Skeleton className="h-4 w-32" />
                                 <Skeleton className="h-64 w-full rounded-2xl" />
@@ -555,9 +555,9 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
                             </div>
                         </div>
                     ) : (
-                        <div className="max-w-4xl mx-auto space-y-8">
+                        <div className="w-full max-w-none mx-auto space-y-6">
                             {/* Question Content */}
-                            <section className="space-y-4">
+                            <section className="space-y-3">
                                 <div className="flex items-center justify-between px-1">
                                     <div className="flex items-center gap-2">
                                         <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg text-indigo-500">
@@ -591,7 +591,7 @@ export default function ExamQuestionManagement({ examId, questions: initialQuest
                             </section>
 
                             {/* Question Inputs (Options, etc.) */}
-                            <section className="space-y-4">
+                            <section className="space-y-3">
                                 <div className="flex items-center gap-2 px-1 mb-2">
                                     <div className="p-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg text-emerald-500">
                                         <Layout className="w-4 h-4" />

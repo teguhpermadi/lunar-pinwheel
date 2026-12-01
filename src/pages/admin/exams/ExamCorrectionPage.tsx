@@ -129,6 +129,8 @@ export default function ExamCorrectionPage() {
 
     const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState(false);
     const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(false);
+    const [isLeftSidebarExpanded, setIsLeftSidebarExpanded] = useState(true);
+    const [isRightSidebarExpanded, setIsRightSidebarExpanded] = useState(true);
 
     const [viewMode, setViewMode] = useState<'by-student' | 'by-question' | 'leaderboard' | 'item-analysis' | 'manage-questions'>('leaderboard');
     const [masterQuestions, setMasterQuestions] = useState<LooseValue[]>([]); // All questions in the exam
@@ -774,7 +776,8 @@ export default function ExamCorrectionPage() {
             <aside className={cn(
                 "w-[280px] border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0 transition-all duration-300 z-50 lg:z-10",
                 "fixed lg:static h-full lg:h-auto",
-                isLeftSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+                isLeftSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+                isLeftSidebarExpanded ? "lg:flex" : "lg:hidden"
             )}>
                 {viewMode === 'by-student' ? (
                     <>
@@ -986,7 +989,8 @@ export default function ExamCorrectionPage() {
             <aside className={cn(
                 "w-[300px] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden shrink-0 relative transition-all duration-300 z-50 lg:z-10",
                 "fixed right-0 lg:static h-full lg:h-auto",
-                isRightSidebarOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
+                isRightSidebarOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0",
+                isRightSidebarExpanded ? "lg:flex" : "lg:hidden"
             )}>
                 {viewMode === 'by-student' ? (
                     <>
@@ -1184,14 +1188,20 @@ export default function ExamCorrectionPage() {
                         {(viewMode === 'by-student' || viewMode === 'by-question' || viewMode === 'item-analysis') && (
                             <div className="flex lg:hidden gap-1">
                                 <button
-                                    onClick={() => setIsLeftSidebarOpen(true)}
+                                    onClick={() => {
+                                        setIsRightSidebarOpen(false);
+                                        setIsLeftSidebarOpen(true);
+                                    }}
                                     className="p-2 bg-slate-100 dark:bg-slate-800 rounded-lg text-slate-600"
                                 >
                                     {viewMode === 'by-student' ? <UserSearch className="w-4.5 h-4.5" /> : <List className="w-4.5 h-4.5" />}
                                 </button>
-                                {(viewMode === 'by-student' || viewMode === 'by-question') && (
+                                {(viewMode === 'by-student' || viewMode === 'by-question' || viewMode === 'item-analysis') && (
                                     <button
-                                        onClick={() => setIsRightSidebarOpen(true)}
+                                        onClick={() => {
+                                            setIsLeftSidebarOpen(false);
+                                            setIsRightSidebarOpen(true);
+                                        }}
                                         className="p-2 bg-slate-100 dark:bg-slate-800 rounded-lg text-slate-600"
                                     >
                                         {viewMode === 'by-student' ? <List className="w-4.5 h-4.5" /> : <UserSearch className="w-4.5 h-4.5" />}
@@ -1203,6 +1213,23 @@ export default function ExamCorrectionPage() {
 
                     <div className="flex flex-col items-center gap-2">
                         <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl scale-90 sm:scale-100">
+                            {(viewMode === 'by-student' || viewMode === 'by-question') && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsLeftSidebarExpanded(open => !open)}
+                                    aria-label={isLeftSidebarExpanded ? 'Sembunyikan sidebar kiri' : 'Tampilkan sidebar kiri'}
+                                    aria-pressed={isLeftSidebarExpanded}
+                                    title={isLeftSidebarExpanded ? 'Sembunyikan sidebar kiri' : 'Tampilkan sidebar kiri'}
+                                    className={cn(
+                                        "hidden lg:flex items-center justify-center px-2 py-1.5 rounded-lg transition-all",
+                                        isLeftSidebarExpanded
+                                            ? "bg-white dark:bg-slate-900 shadow-sm text-primary"
+                                            : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                                    )}
+                                >
+                                    {viewMode === 'by-student' ? <UserSearch className="w-4 h-4" /> : <List className="w-4 h-4" />}
+                                </button>
+                            )}
                             <button
                                 onClick={() => {
                                     setViewMode('leaderboard');
@@ -1263,6 +1290,23 @@ export default function ExamCorrectionPage() {
                             >
                                 Manage
                             </button>
+                            {(viewMode === 'by-student' || viewMode === 'by-question') && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsRightSidebarExpanded(open => !open)}
+                                    aria-label={isRightSidebarExpanded ? 'Sembunyikan sidebar kanan' : 'Tampilkan sidebar kanan'}
+                                    aria-pressed={isRightSidebarExpanded}
+                                    title={isRightSidebarExpanded ? 'Sembunyikan sidebar kanan' : 'Tampilkan sidebar kanan'}
+                                    className={cn(
+                                        "hidden lg:flex items-center justify-center px-2 py-1.5 rounded-lg transition-all",
+                                        isRightSidebarExpanded
+                                            ? "bg-white dark:bg-slate-900 shadow-sm text-primary"
+                                            : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                                    )}
+                                >
+                                    {viewMode === 'by-student' ? <List className="w-4 h-4" /> : <UserSearch className="w-4 h-4" />}
+                                </button>
+                            )}
                         </div>
                         {uniqueAttempts.length > 0 && (
                             <div className="relative" ref={attemptDropdownRef}>
@@ -1412,10 +1456,10 @@ export default function ExamCorrectionPage() {
                     <div className={cn(
                         "mx-auto w-full",
                         viewMode === 'manage-questions' ? "h-full min-h-0 space-y-0" : "space-y-6",
-                        (viewMode === 'leaderboard' || viewMode === 'item-analysis' || viewMode === 'manage-questions') ? "max-w-none" : "max-w-4xl"
+                        (viewMode === 'leaderboard' || viewMode === 'item-analysis' || viewMode === 'manage-questions' || viewMode === 'by-student' || viewMode === 'by-question') ? "max-w-none" : "max-w-4xl"
                     )}>
                         {/* Pass/Fail Stats Card - Modern Design */}
-                        {passFailStats && (
+                        {passFailStats && viewMode !== 'manage-questions' && viewMode !== 'by-student' && viewMode !== 'by-question' && (
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                 <div className="relative overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 shadow-sm">
                                     <div className="absolute top-4 right-4 p-2 bg-slate-200/50 dark:bg-slate-700/50 rounded-xl">
