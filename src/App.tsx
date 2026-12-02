@@ -30,6 +30,7 @@ import EditExamPage from "@/pages/admin/exams/EditExamPage"
 import ExamCorrectionPage from "@/pages/admin/exams/ExamCorrectionPage.tsx"
 import StudentExamsPage from "@/pages/student/StudentExamsPage"
 import StudentExamHistoryPage from "@/pages/student/StudentExamHistoryPage"
+import StudentAnswerRestorePage from "@/pages/student/StudentAnswerRestorePage"
 import ExamTaker from "@/pages/student/ExamTaker"
 import StudentResultDetailPage from "@/pages/admin/exams/correction/StudentResultDetailPage"
 import ReadingMaterialFormPage from "@/pages/admin/reading-materials/ReadingMaterialFormPage"
@@ -148,6 +149,7 @@ function App() {
               <Route element={<RequireRole role="student" />}>
                 <Route path="exams" element={<StudentExamsPage />} />
                 <Route path="exams/history" element={<StudentExamHistoryPage />} />
+                <Route path="exams/restore-answers" element={<StudentAnswerRestorePage />} />
               </Route>
               
               <Route element={<RequireRole role="admin" />}>

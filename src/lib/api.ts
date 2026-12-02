@@ -521,6 +521,14 @@ export const studentApi = {
         const response = await api.post(`/students/exams/${id}/finish`);
         return response.data;
     },
+    restoreExamAnswers: async (file: File) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        const response = await api.post('/students/exams/restore-answers', formData, {
+            headers: { 'Content-Type': undefined },
+        });
+        return response.data;
+    },
     reportExamViolation: async (id: string, data?: LooseValue) => {
         const response = await api.post(`/students/exams/${id}/violation`, data || {});
         return response.data;

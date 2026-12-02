@@ -6,7 +6,8 @@ import {
     History,
     GraduationCap,
     X,
-    LogOut
+    LogOut,
+    RotateCcw
 } from 'lucide-react';
 
 interface StudentSidebarProps {
@@ -24,6 +25,7 @@ export default function StudentSidebar({ isCollapsed, isMobileOpen, onMobileClos
         // { icon: BookOpen, label: 'My Courses', path: '/courses' },
         { icon: GraduationCap, label: 'Exams', path: '/exams' },
         { icon: History, label: 'Exam History', path: '/exams/history' },
+        { icon: RotateCcw, label: 'Restore Answers', path: '/exams/restore-answers' },
         // { icon: Star, label: 'Leaderboard', path: '/leaderboard' },
         // { icon: Award, label: 'Achievements', path: '/achievements' },
         // { icon: Settings, label: 'Profile', path: '/profile' },
@@ -71,6 +73,7 @@ export default function StudentSidebar({ isCollapsed, isMobileOpen, onMobileClos
                         className={cn(
                             "flex items-center gap-3 px-4 py-3 rounded-xl transition-colors whitespace-nowrap overflow-hidden",
                             location.pathname === item.path
+                                || (item.path !== '/exams' && location.pathname.startsWith(`${item.path}/`))
                                 ? "bg-white/10 text-white font-medium"
                                 : "text-white/60 hover:bg-white/5 hover:text-white",
                             isCollapsed ? "justify-center px-0" : ""
