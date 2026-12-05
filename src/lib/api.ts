@@ -1079,23 +1079,18 @@ export const examApi = {
         const response = await api.delete(`/exams/${examId}/sessions/${sessionId}`);
         return response.data;
     },
-    async aiCorrect(examId: string, params: { provider?: string, exam_question_id?: string, exam_session_id?: string, only_uncorrected?: boolean } = {}) {
-        const response = await api.post(`/exams/${examId}/ai-correct`, {
-            ...params,
-            provider: params.provider || import.meta.env.VITE_AI_PROVIDER || 'lmstudio'
-        });
+    async aiCorrect(examId: string, params: { exam_question_id?: string, exam_session_id?: string, only_uncorrected?: boolean } = {}) {
+        const response = await api.post(`/exams/${examId}/ai-correct`, params);
         return response.data;
     },
-    async aiCorrectByQuestion(examId: string, questionId: string, params: { provider?: string; model?: string } = {}) {
+    async aiCorrectByQuestion(examId: string, questionId: string, params: { model?: string } = {}) {
         const response = await api.post(`/exams/${examId}/questions/${questionId}/ai-correct`, {
-            provider: params.provider || import.meta.env.VITE_AI_PROVIDER || 'lmstudio',
             ...(params.model ? { model: params.model } : {}),
         });
         return response.data;
     },
-    async aiCorrectByStudentQuestion(examId: string, questionId: string, studentId: string, params: { provider?: string; model?: string } = {}) {
+    async aiCorrectByStudentQuestion(examId: string, questionId: string, studentId: string, params: { model?: string } = {}) {
         const response = await api.post(`/exams/${examId}/questions/${questionId}/students/${studentId}/ai-correct`, {
-            provider: params.provider || import.meta.env.VITE_AI_PROVIDER || 'lmstudio',
             ...(params.model ? { model: params.model } : {}),
         });
         return response.data;
