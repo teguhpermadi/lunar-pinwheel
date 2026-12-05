@@ -94,6 +94,7 @@ const StudentResultDetailPage: React.FC = () => {
 
     const { user } = useAuth();
     const isStudent = user?.role === 'student';
+    const canViewIntegrity = user?.role === 'admin' || user?.role === 'teacher';
 
     useEffect(() => {
         if (examId && sessionId) {
@@ -616,7 +617,7 @@ const StudentResultDetailPage: React.FC = () => {
                                             </div>
 
                                             {/* AI Integrity Analysis Section */}
-                                            {q.metadata && (q.metadata.ai_cheat_probability > 0 || q.metadata.paste_count > 0 || q.metadata.tab_switches > 0) && (
+                                            {canViewIntegrity && q.metadata && (q.metadata.ai_cheat_probability > 0 || q.metadata.paste_count > 0 || q.metadata.tab_switches > 0) && (
                                                 <div className={cn(
                                                     "mt-6 p-6 rounded-[2rem] border animate-in fade-in slide-in-from-top-4 duration-500",
                                                     (q.metadata.ai_cheat_probability || 0) > 70 ? "bg-rose-500/5 border-rose-500/20" : 
