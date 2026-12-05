@@ -153,6 +153,7 @@ export default function ExamCorrectionPage() {
     const [bulkPartialScore, setBulkPartialScore] = useState(0);
 
     const [isAICorrecting, setIsAICorrecting] = useState(false);
+    const [activeAICorrectionBatch, setActiveAICorrectionBatch] = useState<{ id: string; questionId?: string } | null>(null);
     const [isAIScopeModalOpen, setIsAIScopeModalOpen] = useState(false);
     const [aiScope, setAiScope] = useState<'all' | 'question'>('all');
     const [aiCorrectionMode, setAiCorrectionMode] = useState<'uncorrected' | 'all'>('uncorrected');
@@ -331,6 +332,69 @@ export default function ExamCorrectionPage() {
             }
         }
     }, [id, selectedQuestionIndex, viewMode, masterQuestions, fetchByQuestion]);
+
+    useEffect(() => {
+        if (!id || !activeAICorrectionBatch) return;
+
+        let cancelled = false;
+        let timeoutId: number | undefined;
+
+        const pollCorrectionProgress = async () => {
+            try {
+                const response = await examApi.getCorrectionProgress(id);
+                const latestCorrection = response.data?.latest_correction;
+
+                if (
+                    latestCorrection?.batch_id === activeAICorrectionBatch.id &&
+                    (latestCorrection.pending_jobs === 0 ||
+                        latestCorrection.status === 'completed' ||
+                        latestCorrection.status === 'failed')
+                ) {
+                    await fetchSessions();
+
+                    if (activeAICorrectionBatch.questionId) {
+                        await fetchByQuestion(activeAICorrectionBatch.questionId);
+                    } else if (selectedSessionId) {
+                        await fetchDetail(selectedSessionId);
+                    }
+
+                    if (cancelled) return;
+
+                    const failedJobs = Number(latestCorrection.failed_jobs ?? 0);
+                    setActiveAICorrectionBatch(null);
+                    setIsAICorrecting(false);
+                    Swal.fire({
+                        title: failedJobs > 0 ? 'Koreksi selesai dengan error' : 'Koreksi selesai',
+                        text: failedJobs > 0
+                            ? `${failedJobs} job gagal. Periksa log sebelum menjalankan ulang.`
+                            : 'Skor dan statistik kelulusan sudah diperbarui.',
+                        icon: failedJobs > 0 ? 'warning' : 'success',
+                        timer: 3000,
+                        showConfirmButton: false,
+                        toast: true,
+                        position: 'top-end'
+                    });
+
+                    return;
+                }
+            } catch (error) {
+                console.error('Error checking AI correction progress:', error);
+            }
+
+            if (!cancelled) {
+                timeoutId = window.setTimeout(pollCorrectionProgress, 3000);
+            }
+        };
+
+        timeoutId = window.setTimeout(pollCorrectionProgress, 3000);
+
+        return () => {
+            cancelled = true;
+            if (timeoutId !== undefined) {
+                window.clearTimeout(timeoutId);
+            }
+        };
+    }, [id, activeAICorrectionBatch, fetchSessions, fetchByQuestion, fetchDetail, selectedSessionId]);
 
     const handleUpdateCorrection = async (score: number, isCorrect: boolean, detailIdOverride?: string, sessionIdOverride?: string, notes?: string) => {
         const targetSessionId = sessionIdOverride || selectedSessionId;
@@ -690,26 +754,24 @@ export default function ExamCorrectionPage() {
                 only_uncorrected: aiCorrectionMode === 'uncorrected'
             });
 
+            const batchId = response.data?.batch_id;
+            if (!batchId) {
+                throw new Error('AI correction batch was not returned by the server.');
+            }
+
+            setActiveAICorrectionBatch({ id: batchId, questionId });
             Swal.fire({
-                title: 'Berhasil',
-                text: response.message || 'AI correction completed successfully',
+                title: 'Diproses',
+                text: 'Job koreksi AI telah dikirim. Statistik akan diperbarui setelah semua job selesai.',
                 icon: 'success',
-                timer: 2000,
+                timer: 2500,
                 showConfirmButton: false,
                 toast: true,
                 position: 'top-end'
             });
-
-            fetchSessions();
-            if (questionId) {
-                fetchByQuestion(questionId);
-            } else if (selectedSessionId) {
-                fetchDetail(selectedSessionId);
-            }
         } catch (error: LooseValue) {
-            Swal.fire('Error', error.response?.data?.message || 'Failed to run AI correction', 'error');
-        } finally {
             setIsAICorrecting(false);
+            Swal.fire('Error', error.response?.data?.message || 'Failed to run AI correction', 'error');
         }
     };
 
