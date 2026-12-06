@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { studentApi } from '@/lib/api';
@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils';
 import Swal from 'sweetalert2';
 import withReactContent from 'sweetalert2-react-content';
 import {
-    Filter,
+    Search,
     Clock,
     Medal,
+    ChevronLeft,
     ChevronRight,
     X,
     CheckCircle2,
@@ -52,20 +53,41 @@ export default function StudentExamHistoryPage() {
     const [results, setResults] = useState<ExamResult[]>([]);
     const [selectedResult, setSelectedResult] = useState<ExamResult | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [pagination, setPagination] = useState({
+        currentPage: 1,
+        lastPage: 1,
+        total: 0,
+        from: 0,
+        to: 0,
+    });
+    const requestId = useRef(0);
 
-    useEffect(() => {
-        fetchResults();
-    }, []);
-
-    const fetchResults = async () => {
+    const fetchResults = useCallback(async (page: number, search: string) => {
+        const currentRequestId = ++requestId.current;
         setIsLoading(true);
         try {
-            const response = await studentApi.getExamResults();
+            const response = await studentApi.getExamResults({ page, search });
+            if (currentRequestId !== requestId.current) return;
+
             if (response.success) {
-                const data = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+                const result = response.data;
+                const data = Array.isArray(result) ? result : (result?.data || []);
                 setResults(data);
+
+                if (!Array.isArray(result)) {
+                    const meta = result?.meta;
+                    setPagination({
+                        currentPage: meta?.current_page || result?.current_page || page,
+                        lastPage: meta?.last_page || result?.last_page || 1,
+                        total: meta?.total || result?.total || 0,
+                        from: meta?.from || result?.from || 0,
+                        to: meta?.to || result?.to || 0,
+                    });
+                }
             }
         } catch (error) {
+            if (currentRequestId !== requestId.current) return;
             console.error('Failed to fetch results:', error);
             MySwal.fire({
                 icon: 'error',
@@ -73,9 +95,19 @@ export default function StudentExamHistoryPage() {
                 text: 'Failed to load exam history. Please try again later.',
             });
         } finally {
-            setIsLoading(false);
+            if (currentRequestId === requestId.current) {
+                setIsLoading(false);
+            }
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        const timeoutId = setTimeout(() => {
+            fetchResults(pagination.currentPage, searchQuery);
+        }, searchQuery ? 300 : 0);
+
+        return () => clearTimeout(timeoutId);
+    }, [fetchResults, pagination.currentPage, searchQuery]);
 
     const formatDate = (dateString?: string) => {
         if (!dateString) return { date: '-', month: '-', full: '-', time: '-' };
@@ -110,11 +142,22 @@ export default function StudentExamHistoryPage() {
                 <div className="flex items-center justify-between mb-6 px-2">
                     <div>
                         <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Exam History</h3>
-                        <p className="text-sm text-slate-500 font-medium">You have completed {results.length} exams</p>
+                        <p className="text-sm text-slate-500 font-medium">You have completed {pagination.total} exams</p>
                     </div>
-                    <button className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-all">
-                        <Filter className="size-5" />
-                    </button>
+                    <label className="relative w-full max-w-sm">
+                        <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                            type="search"
+                            value={searchQuery}
+                            onChange={(event) => {
+                                setSearchQuery(event.target.value);
+                                setPagination((current) => ({ ...current, currentPage: 1 }));
+                            }}
+                            placeholder="Search exam or subject..."
+                            aria-label="Search exam history by exam or subject"
+                            className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/50"
+                        />
+                    </label>
                 </div>
 
                 <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-4 relative timeline-line">
@@ -126,7 +169,7 @@ export default function StudentExamHistoryPage() {
                                 <Skeleton key={i} className="h-24 w-full rounded-2xl" />
                             ))}
                         </div>
-                    ) : (
+                    ) : results.length > 0 ? (
                         Object.keys(groupedResults).map((group) => (
                             <div key={group} className="relative mb-8">
                                 <div className="sticky top-0 z-10 py-3 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm mb-4">
@@ -188,8 +231,62 @@ export default function StudentExamHistoryPage() {
                                 </div>
                             </div>
                         ))
+                    ) : (
+                        <div className="ml-16 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500">
+                            {searchQuery ? 'No exam history matches your search.' : 'No exam history available.'}
+                        </div>
                     )}
                 </div>
+                {!isLoading && pagination.lastPage > 1 && (
+                    <div className="flex items-center justify-between gap-3 px-2 pt-4">
+                        <p className="text-xs text-slate-500">
+                            Showing {pagination.from}-{pagination.to} of {pagination.total}
+                        </p>
+                        <div className="flex items-center gap-1">
+                            <button
+                                type="button"
+                                onClick={() => setPagination((current) => ({ ...current, currentPage: current.currentPage - 1 }))}
+                                disabled={pagination.currentPage <= 1}
+                                aria-label="Go to previous page"
+                                className="p-2 rounded-lg text-slate-500 hover:bg-white dark:hover:bg-slate-900 disabled:opacity-40 disabled:pointer-events-none"
+                            >
+                                <ChevronLeft className="size-4" />
+                            </button>
+                            {Array.from({ length: pagination.lastPage }, (_, index) => index + 1)
+                                .filter((page) => page === 1 || page === pagination.lastPage || Math.abs(page - pagination.currentPage) <= 1)
+                                .map((page, index, pages) => (
+                                    <span key={page} className="flex items-center gap-1">
+                                        {index > 0 && pages[index - 1] !== page - 1 && (
+                                            <span className="px-1 text-slate-400">...</span>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => setPagination((current) => ({ ...current, currentPage: page }))}
+                                            aria-label={`Go to page ${page}`}
+                                            aria-current={pagination.currentPage === page ? 'page' : undefined}
+                                            className={cn(
+                                                "min-w-8 px-2 py-1.5 rounded-lg text-xs font-bold transition-colors",
+                                                pagination.currentPage === page
+                                                    ? "bg-primary text-white"
+                                                    : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
+                                            )}
+                                        >
+                                            {page}
+                                        </button>
+                                    </span>
+                                ))}
+                            <button
+                                type="button"
+                                onClick={() => setPagination((current) => ({ ...current, currentPage: current.currentPage + 1 }))}
+                                disabled={pagination.currentPage >= pagination.lastPage}
+                                aria-label="Go to next page"
+                                className="p-2 rounded-lg text-slate-500 hover:bg-white dark:hover:bg-slate-900 disabled:opacity-40 disabled:pointer-events-none"
+                            >
+                                <ChevronRight className="size-4" />
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Right side: Result Detail */}
