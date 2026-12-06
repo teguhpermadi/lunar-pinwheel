@@ -77,6 +77,7 @@ export interface QuestionDetail {
     max_score: number;
     correction_notes: string | null;
     question_number: number;
+    exam_question_number: number;
     options?: LooseValue[];
     key_answer?: LooseValue;
     tags?: string[];

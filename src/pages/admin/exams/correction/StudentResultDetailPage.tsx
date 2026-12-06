@@ -200,7 +200,9 @@ const StudentResultDetailPage: React.FC = () => {
         }
     };
 
-    const filteredQuestions = questions.filter(q => {
+    const filteredQuestions = [...questions]
+        .sort((a, b) => a.exam_question_number - b.exam_question_number)
+        .filter(q => {
         if (filter === 'correct') return q.is_correct === true;
         if (filter === 'incorrect') return q.is_correct === false;
         if (filter === 'flagged') return false;
@@ -545,7 +547,7 @@ const StudentResultDetailPage: React.FC = () => {
                                 animate="visible"
                                 className="space-y-8 pb-10"
                             >
-                                {filteredQuestions.map((q, index) => (
+                                {filteredQuestions.map(q => (
                                     <motion.div
                                         key={q.id}
                                         variants={itemVariants}
@@ -565,7 +567,7 @@ const StudentResultDetailPage: React.FC = () => {
                                                             q.is_correct === false ? "bg-rose-100 text-rose-600" :
                                                                 "bg-amber-100 text-amber-600"
                                                     )}>
-                                                        {(q.question_number ?? index + 1).toString().padStart(2, '0')}
+                                                        {q.exam_question_number.toString().padStart(2, '0')}
                                                         {q.exam_reading_material && (
                                                             <div
                                                                 className={cn(
