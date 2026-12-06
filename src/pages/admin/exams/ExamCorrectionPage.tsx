@@ -59,6 +59,7 @@ export interface StudentSession {
     progress_percent?: number;
     start_time?: string;
     finish_time?: string;
+    duration_taken?: number | null;
     attempt_number?: number;
     total_attempts?: number;
     is_latest_attempt?: boolean;

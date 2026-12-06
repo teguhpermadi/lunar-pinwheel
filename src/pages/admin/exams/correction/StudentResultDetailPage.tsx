@@ -85,11 +85,35 @@ const StudentResultDetailPage: React.FC = () => {
         });
     };
 
-    const formatDuration = (minutes?: number) => {
-        if (!minutes) return '-';
-        const hours = Math.floor(minutes / 60);
-        const mins = minutes % 60;
-        return hours > 0 ? `${hours}h ${mins}m` : `${mins} mins`;
+    const formatDuration = (seconds?: number) => {
+        if (seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return '-';
+
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const remainingSeconds = Math.floor(seconds % 60);
+        const parts = [];
+
+        if (hours > 0) parts.push(`${hours}h`);
+        if (minutes > 0 || hours > 0) parts.push(`${minutes}m`);
+        parts.push(`${remainingSeconds}s`);
+
+        return parts.join(' ');
+    };
+
+    const getDurationTaken = () => {
+        if (!sessionInfo?.is_finished) return undefined;
+
+        if (sessionInfo.start_time && sessionInfo.finish_time) {
+            const start = Date.parse(sessionInfo.start_time);
+            const finish = Date.parse(sessionInfo.finish_time);
+            if (Number.isFinite(start) && Number.isFinite(finish) && finish >= start) {
+                return Math.floor((finish - start) / 1000);
+            }
+        }
+
+        return sessionInfo.duration_taken && sessionInfo.duration_taken > 0
+            ? sessionInfo.duration_taken
+            : undefined;
     };
 
     const { user } = useAuth();
@@ -840,10 +864,10 @@ const StudentResultDetailPage: React.FC = () => {
                                                             <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200">{formatDate(exam?.end_time)}</p>
                                                         </div>
                                                         <div className="space-y-1 col-span-2">
-                                                            <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Exam Duration</p>
+                                                            <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Time Taken</p>
                                                             <div className="flex items-center gap-2">
                                                                 <Timer className="w-3.5 h-3.5 text-primary" />
-                                                                <span className="text-xs font-bold text-slate-900 dark:text-white px-2 py-1 bg-primary/10 rounded-lg">{formatDuration(exam?.duration)}</span>
+                                                                <span className="text-xs font-bold text-slate-900 dark:text-white px-2 py-1 bg-primary/10 rounded-lg">{formatDuration(getDurationTaken())}</span>
                                                             </div>
                                                         </div>
                                                     </div>
