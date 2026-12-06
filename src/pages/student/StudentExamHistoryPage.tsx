@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { studentApi } from '@/lib/api';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -12,14 +12,6 @@ import {
     Medal,
     ChevronLeft,
     ChevronRight,
-    X,
-    CheckCircle2,
-    Timer,
-    BookOpen,
-    History,
-    LayoutGrid,
-    Eye,
-    Lock
 } from 'lucide-react';
 
 const MySwal = withReactContent(Swal);
@@ -51,7 +43,6 @@ interface ExamResult {
 
 export default function StudentExamHistoryPage() {
     const [results, setResults] = useState<ExamResult[]>([]);
-    const [selectedResult, setSelectedResult] = useState<ExamResult | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [pagination, setPagination] = useState({
@@ -62,6 +53,21 @@ export default function StudentExamHistoryPage() {
         to: 0,
     });
     const requestId = useRef(0);
+    const navigate = useNavigate();
+
+    const handleResultClick = (result: ExamResult) => {
+        if (!result.exam?.is_show_result) {
+            MySwal.fire({
+                icon: 'info',
+                title: 'Result Hidden',
+                text: 'The administrator has hidden the results for this exam. Detailed results are not available.',
+                confirmButtonText: 'OK',
+            });
+            return;
+        }
+
+        navigate(`/exams/history/${result.exam_id}/${result.exam_session_id}`);
+    };
 
     const fetchResults = useCallback(async (page: number, search: string) => {
         const currentRequestId = ++requestId.current;
@@ -183,18 +189,16 @@ export default function StudentExamHistoryPage() {
                                 <div className="ml-16 space-y-4">
                                     {groupedResults[group].map((result) => {
                                         const { date, month, time } = formatDate(result.finished_at || result.created_at);
-                                        const isSelected = selectedResult?.id === result.id;
 
                                         return (
-                                            <motion.div
+                                            <motion.button
                                                 key={result.id}
+                                                type="button"
                                                 whileHover={{ scale: 1.01 }}
-                                                onClick={() => setSelectedResult(result)}
-                                                className="relative group cursor-pointer"
+                                                onClick={() => handleResultClick(result)}
+                                                aria-label={`View result for ${result.exam?.title || 'exam'}`}
+                                                className="relative group w-full cursor-pointer text-left"
                                             >
-                                                {isSelected && (
-                                                    <div className="absolute inset-0 bg-primary/5 rounded-2xl -m-0.5 border-2 border-primary/40 ring-4 ring-primary/5"></div>
-                                                )}
                                                 <div className="relative bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-800 flex items-center gap-6 transition-transform">
                                                     <div className={`size-14 shrink-0 rounded-2xl flex flex-col items-center justify-center shadow-lg ${result.is_passed ? 'bg-emerald-500 text-white shadow-emerald-500/20' : 'bg-rose-500 text-white shadow-rose-500/20'}`}>
                                                         <span className="text-[10px] font-black uppercase">{month}</span>
@@ -223,9 +227,9 @@ export default function StudentExamHistoryPage() {
                                                             )}
                                                         </div>
                                                     </div>
-                                                    <ChevronRight className={cn("size-5", isSelected ? 'text-primary' : 'text-slate-300')} />
+                                                    <ChevronRight className="size-5 text-slate-300" />
                                                 </div>
-                                            </motion.div>
+                                            </motion.button>
                                         );
                                     })}
                                 </div>
@@ -289,181 +293,6 @@ export default function StudentExamHistoryPage() {
                 )}
             </div>
 
-            {/* Right side: Result Detail */}
-            <motion.div
-                initial={false}
-                animate={{
-                    width: window.innerWidth >= 1024 ? (selectedResult || isLoading ? 450 : 0) : '100%',
-                    opacity: selectedResult || isLoading ? 1 : 0,
-                    x: window.innerWidth >= 1024 ? 0 : (selectedResult || isLoading ? 0 : '100%'),
-                }}
-                transition={{ type: "spring", damping: 25, stiffness: 120 }}
-                className={cn(
-                    "flex flex-col overflow-hidden",
-                    "absolute inset-0 z-[60] lg:relative lg:inset-auto lg:z-auto lg:h-full",
-                    "bg-background-light/50 dark:bg-background-dark/50 backdrop-blur-sm lg:backdrop-blur-none",
-                    !(selectedResult || isLoading) && "pointer-events-none lg:pointer-events-auto"
-                )}
-            >
-                <div className="w-full lg:w-[450px] flex flex-col lg:h-full max-h-[calc(100dvh-2rem)] lg:max-h-none ml-auto">
-                    <div className="px-2 mb-4 flex justify-between items-center">
-                        <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Result Detail</h3>
-                        <button
-                            onClick={() => setSelectedResult(null)}
-                            className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg text-slate-400 transition-colors"
-                        >
-                            <X className="size-4" />
-                        </button>
-                    </div>
-
-                    <AnimatePresence mode="wait">
-                        {isLoading ? (
-                            <motion.div
-                                key="skeleton-right"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                className="flex-1 bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 p-8 space-y-6 min-h-0"
-                            >
-                                <div className="space-y-4">
-                                    <Skeleton className="size-14 rounded-2xl" />
-                                    <Skeleton className="h-8 w-3/4" />
-                                    <Skeleton className="h-4 w-1/2" />
-                                </div>
-                                <Skeleton className="h-32 w-full rounded-2xl" />
-                                <div className="space-y-4">
-                                    <Skeleton className="h-4 w-1/4" />
-                                    <Skeleton className="h-20 w-full rounded-2xl" />
-                                </div>
-                            </motion.div>
-                        ) : selectedResult ? (
-                            <motion.div
-                                key={selectedResult.id}
-                                initial={{ opacity: 0, x: 20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -20 }}
-                                className="flex-1 bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden flex flex-col"
-                            >
-                                <div className="overflow-y-auto custom-scrollbar flex flex-col min-h-0">
-                                    <div className="p-8 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
-                                        <div className="flex items-start justify-between mb-6">
-                                            <div className={`size-14 rounded-2xl flex items-center justify-center text-white shadow-lg ${selectedResult.is_passed ? 'bg-emerald-500 shadow-emerald-500/30' : 'bg-rose-500 shadow-rose-500/30'}`}>
-                                                <CheckCircle2 className="size-6" />
-                                            </div>
-                                            {selectedResult.exam?.is_show_result ? (
-                                                <span className={`px-3 py-1 text-[10px] font-bold rounded-full ${selectedResult.is_passed ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600' : 'bg-rose-100 dark:bg-rose-500/20 text-rose-600'}`}>
-                                                    {selectedResult.is_passed ? 'PASSED' : 'FAILED'}
-                                                </span>
-                                            ) : (
-                                                <span className="px-3 py-1 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 italic">
-                                                    Status Hidden
-                                                </span>
-                                            )}
-                                        </div>
-                                        <h4 className="text-2xl font-bold text-slate-900 dark:text-white leading-tight mb-2">{selectedResult.exam?.title}</h4>
-                                        <div className="flex items-center gap-3 text-xs text-slate-500 font-bold uppercase tracking-wide">
-                                            <span className="flex items-center gap-1"><Clock className="size-3.5" /> {formatDate(selectedResult.finished_at).full}</span>
-                                            <span className="flex items-center gap-1"><Timer className="size-3.5" /> {selectedResult.exam?.duration}m</span>
-                                        </div>
-
-                                        <div className="mt-8 grid grid-cols-2 gap-4">
-                                            <div className="p-4 bg-white dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm text-center">
-                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Final Score</p>
-                                                {selectedResult.exam?.is_show_result ? (
-                                                    <p className="text-2xl font-black text-slate-900 dark:text-white">{selectedResult.final_score}</p>
-                                                ) : (
-                                                    <p className="text-2xl font-black text-slate-400 italic">Hidden</p>
-                                                )}
-                                            </div>
-                                            <div className="p-4 bg-white dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm text-center">
-                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Accuracy</p>
-                                                {selectedResult.exam?.is_show_result ? (
-                                                    <p className="text-2xl font-black text-slate-900 dark:text-white">{Math.round(selectedResult.score_percent)}%</p>
-                                                ) : (
-                                                    <p className="text-2xl font-black text-slate-400 italic">Hidden</p>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="p-8 space-y-8">
-                                        <div className="group">
-                                            <div className="flex items-center gap-2 mb-4">
-                                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest shrink-0">Analysis</span>
-                                                <div className="h-px flex-1 bg-slate-100 dark:bg-slate-800"></div>
-                                            </div>
-                                            <div className="grid grid-cols-1 gap-3">
-                                                <div className="flex items-start gap-4 p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-                                                    <div className="size-9 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center shrink-0">
-                                                        <BookOpen className="size-5 text-blue-500" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Subject</p>
-                                                        <p className="text-[11px] text-slate-500">{selectedResult.exam?.subject?.name || 'General'}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-start gap-4 p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-                                                    <div className="size-9 rounded-lg bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center shrink-0">
-                                                        <History className="size-5 text-amber-500" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Completed At</p>
-                                                        <p className="text-[11px] text-slate-500">{formatDate(selectedResult.finished_at).time} - {formatDate(selectedResult.finished_at).full}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-start gap-4 p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-                                                    <div className="size-9 rounded-lg bg-purple-50 dark:bg-purple-900/20 flex items-center justify-center shrink-0">
-                                                        <LayoutGrid className="size-5 text-purple-500" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Exam Type</p>
-                                                        <p className="text-[11px] text-slate-500">{selectedResult.exam?.type_label}</p>
-                                                    </div>
-                                                </div>
-                                                {!selectedResult.exam?.is_show_result && (
-                                                    <div className="flex items-start gap-4 p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-                                                        <div className="size-9 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                                                            <Lock className="size-5 text-slate-400" />
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Score Information</p>
-                                                            <p className="text-[11px] text-slate-500 italic">The teacher has not released the score for this exam.</p>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {selectedResult.exam?.is_show_result ? (
-                                        <div className="mt-auto p-8 pt-4">
-                                            <Link
-                                                to={`/exams/history/${selectedResult.exam_id}/${selectedResult.exam_session_id}`}
-                                                className="w-full py-4 bg-primary text-white rounded-2xl font-bold text-base shadow-xl shadow-primary/25 hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
-                                            >
-                                                <Eye className="size-5" />
-                                                <span>View Detailed Submissions</span>
-                                            </Link>
-                                        </div>
-                                    ) : (
-                                        <div className="mt-auto p-8 pt-4">
-                                            <div className="w-full py-4 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-2xl font-medium text-base flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700">
-                                                <Lock className="size-5" />
-                                                <span>The teacher has not released the detail result yet</span>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </motion.div>
-                        ) : (
-                            <div className="flex-1 flex flex-col items-center justify-center text-slate-400 p-8 text-center">
-                                <span className="material-symbols-outlined text-6xl mb-4 opacity-20">history_edu</span>
-                                <p className="text-sm font-medium">Select an exam to view detailed results</p>
-                            </div>
-                        )}
-                    </AnimatePresence>
-                </div>
-            </motion.div>
         </div>
     );
 }
