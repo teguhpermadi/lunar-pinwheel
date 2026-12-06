@@ -45,6 +45,7 @@ const StudentResultDetailPage: React.FC = () => {
     const [sessionInfo, setSessionInfo] = useState<StudentSession | null>(null);
     const [filter, setFilter] = useState<'all' | 'correct' | 'incorrect' | 'flagged'>('all');
     const [isCheckingIntegrity, setIsCheckingIntegrity] = useState<string | null>(null);
+    const [expandedFeedback, setExpandedFeedback] = useState<Set<string>>(() => new Set());
 
     // Collapsible states
     const [expandedSections, setExpandedSections] = useState({
@@ -564,7 +565,7 @@ const StudentResultDetailPage: React.FC = () => {
                                                             q.is_correct === false ? "bg-rose-100 text-rose-600" :
                                                                 "bg-amber-100 text-amber-600"
                                                     )}>
-                                                        {(index + 1).toString().padStart(2, '0')}
+                                                        {(q.question_number ?? index + 1).toString().padStart(2, '0')}
                                                         {q.exam_reading_material && (
                                                             <div
                                                                 className={cn(
@@ -745,11 +746,33 @@ const StudentResultDetailPage: React.FC = () => {
                                         {q.correction_notes && (
                                             <div className="p-6 sm:p-8 bg-primary/5 border-t border-primary/10 flex gap-3 sm:gap-4">
                                                 <Lightbulb className="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0" />
-                                                <div>
-                                                    <h4 className="text-[10px] sm:text-xs font-bold uppercase text-primary tracking-widest mb-1">Analytical Feedback</h4>
-                                                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed italic line-clamp-3">
-                                                        "{q.correction_notes}"
-                                                    </p>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex items-center justify-between gap-3 mb-2">
+                                                        <h4 className="text-[10px] sm:text-xs font-bold uppercase text-primary tracking-widest">Analytical Feedback</h4>
+                                                        <button
+                                                            type="button"
+                                                            aria-expanded={expandedFeedback.has(q.id)}
+                                                            aria-controls={`analytical-feedback-${q.id}`}
+                                                            onClick={() => setExpandedFeedback(prev => {
+                                                                const next = new Set(prev);
+                                                                if (next.has(q.id)) {
+                                                                    next.delete(q.id);
+                                                                } else {
+                                                                    next.add(q.id);
+                                                                }
+                                                                return next;
+                                                            })}
+                                                            className="flex items-center gap-1 text-[10px] font-bold text-primary hover:underline shrink-0"
+                                                        >
+                                                            {expandedFeedback.has(q.id) ? 'Sembunyikan teks' : 'Muat teks'}
+                                                            {expandedFeedback.has(q.id) ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                                                        </button>
+                                                    </div>
+                                                    {expandedFeedback.has(q.id) && (
+                                                        <p id={`analytical-feedback-${q.id}`} className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed italic">
+                                                            "{q.correction_notes}"
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
                                         )}
