@@ -207,6 +207,20 @@ export default function ExamCorrectionPage() {
         });
     }, [bulkAnswers, filteredSessions]);
 
+    const activeQuestionResultCounts = useMemo(() => filteredBulkAnswers.reduce((counts, answer) => {
+        const score = Number(answer.score_earned ?? 0);
+        const maxScore = Number(answer.max_score ?? 0);
+
+        if (answer.is_correct === true) {
+            if (score >= maxScore) counts.correct++;
+            else if (score > 0) counts.partial++;
+        } else if (answer.is_correct === false) {
+            counts.incorrect++;
+        }
+
+        return counts;
+    }, { correct: 0, incorrect: 0, partial: 0 }), [filteredBulkAnswers]);
+
     const uniqueAttempts = useMemo(() => {
         return [...new Set(sessions.map(s => s.attempt_number))].filter(Boolean).sort() as number[];
     }, [sessions]);
@@ -310,6 +324,7 @@ export default function ExamCorrectionPage() {
     const fetchByQuestion = useCallback(async (questionId: string) => {
         if (!id) return;
         setIsBulkLoading(true);
+        setBulkAnswers([]);
         try {
             const response = await examApi.getCorrectionByQuestion(id, questionId);
             if (response.success) {
@@ -1193,6 +1208,36 @@ export default function ExamCorrectionPage() {
                     <>
                         <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
                             <h2 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Quick Navigation</h2>
+                            {viewMode === 'by-question' && (
+                                <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Ringkasan hasil soal aktif">
+                                    {isBulkLoading ? (
+                                        Array.from({ length: 3 }).map((_, index) => (
+                                            <Skeleton key={index} className="h-[52px] rounded-lg" />
+                                        ))
+                                    ) : (
+                                        <>
+                                            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-2 text-center dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                                                <div className="text-base font-black leading-none tabular-nums text-emerald-700 dark:text-emerald-400">
+                                                    {activeQuestionResultCounts.correct}
+                                                </div>
+                                                <div className="mt-1 text-[9px] font-bold text-emerald-700 dark:text-emerald-400">Benar</div>
+                                            </div>
+                                            <div className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-2 text-center dark:border-rose-500/20 dark:bg-rose-500/10">
+                                                <div className="text-base font-black leading-none tabular-nums text-rose-700 dark:text-rose-400">
+                                                    {activeQuestionResultCounts.incorrect}
+                                                </div>
+                                                <div className="mt-1 text-[9px] font-bold text-rose-700 dark:text-rose-400">Salah</div>
+                                            </div>
+                                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-center dark:border-amber-500/20 dark:bg-amber-500/10">
+                                                <div className="text-base font-black leading-none tabular-nums text-amber-700 dark:text-amber-400">
+                                                    {activeQuestionResultCounts.partial}
+                                                </div>
+                                                <div className="mt-1 text-[9px] font-bold text-amber-700 dark:text-amber-400">Sebagian</div>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            )}
                             <div className="mt-3 flex flex-col gap-2">
                                 <div className="relative">
                                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
