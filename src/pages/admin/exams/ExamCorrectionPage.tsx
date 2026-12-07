@@ -17,6 +17,7 @@ import {
     Filter,
     ChevronDown,
     Check,
+    BookOpen,
     ShieldCheck,
     XCircle,
     MinusCircle,
@@ -105,6 +106,7 @@ export default function ExamCorrectionPage() {
     const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
     const [questions, setQuestions] = useState<QuestionDetail[]>([]); // Details for selected session (By Student)
     const [selectedQuestionIndex, setSelectedQuestionIndex] = useState(0);
+    const [previewQuestionIndex, setPreviewQuestionIndex] = useState<number | null>(null);
 
     const [isAttemptDropdownOpen, setIsAttemptDropdownOpen] = useState(false);
     const attemptDropdownRef = useRef<HTMLDivElement>(null);
@@ -153,6 +155,10 @@ export default function ExamCorrectionPage() {
 
     const [isBulkPartialModalOpen, setIsBulkPartialModalOpen] = useState(false);
     const [bulkPartialScore, setBulkPartialScore] = useState(0);
+
+    useEffect(() => {
+        setPreviewQuestionIndex(null);
+    }, [selectedQuestionIndex, viewMode]);
 
     const [isAICorrecting, setIsAICorrecting] = useState(false);
     const [activeAICorrectionBatch, setActiveAICorrectionBatch] = useState<{ id: string; questionId?: string } | null>(null);
@@ -662,7 +668,9 @@ export default function ExamCorrectionPage() {
     };
 
     const handleToggleSelectAll = () => {
-        if (selectedAnswerIds.length === filteredBulkAnswers.length && filteredBulkAnswers.length > 0) {
+        const allSelected = filteredBulkAnswers.length > 0
+            && filteredBulkAnswers.every(answer => selectedAnswerIds.includes(answer.id));
+        if (allSelected) {
             setSelectedAnswerIds([]);
         } else {
             setSelectedAnswerIds(filteredBulkAnswers.map(a => a.id));
@@ -828,6 +836,12 @@ export default function ExamCorrectionPage() {
     };
 
     // Sub-renderers
+    const refreshCurrentQuestion = () => {
+        fetchSessions();
+        const currentQuestionId = masterQuestions[selectedQuestionIndex]?.id;
+        if (currentQuestionId) fetchByQuestion(currentQuestionId);
+    };
+
     const renderSidebarLeft = () => (
         <>
             {/* Mobile Backdrop */}
@@ -926,7 +940,12 @@ export default function ExamCorrectionPage() {
                 ) : (
                     <>
                         <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
-                            <h2 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Exam Questions</h2>
+                            <div className="flex items-center justify-between">
+                                <h2 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Exam Questions</h2>
+                                <button onClick={() => setIsLeftSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-slate-600">
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
                             
                             {/* Correction Status Legend */}
                             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
@@ -949,26 +968,51 @@ export default function ExamCorrectionPage() {
                                     <span className="text-[8px] font-bold text-slate-400 uppercase">Partial</span>
                                 </div>
                             </div>
+                            {viewMode === 'by-question' && (
+                                <div className="mt-3 flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setAiScope('question');
+                                            setIsAIScopeModalOpen(true);
+                                        }}
+                                        disabled={isAICorrecting || masterQuestions.length === 0}
+                                        className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-500 px-3 py-2 text-[9px] font-black uppercase text-white transition-colors hover:bg-indigo-600 disabled:opacity-50"
+                                    >
+                                        <Sparkles className="h-3.5 w-3.5" />
+                                        Koreksi AI
+                                    </button>
+                                    <button
+                                        onClick={refreshCurrentQuestion}
+                                        title="Refresh Data"
+                                        aria-label="Refresh data soal"
+                                        className="rounded-lg bg-slate-100 p-2 text-slate-500 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+                                    >
+                                        <RotateCw className="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
+                            )}
                         </div>
                         <div className="flex-grow overflow-y-auto custom-scrollbar">
                             {masterQuestions.map((q, index) => (
-                                <button
+                                <div
                                     key={q.id}
-                                    onClick={() => {
-                                        setSelectedQuestionIndex(index);
-                                        if (viewMode === 'item-analysis') {
-                                            const element = document.getElementById(`analysis-question-${q.id}`);
-                                            if (element) {
-                                                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            }
-                                        }
-                                    }}
                                     className={cn(
-                                        "w-full p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 text-left transition-all",
+                                        "flex items-center border-b border-slate-100 dark:border-slate-800 transition-all",
                                         selectedQuestionIndex === index ? "bg-primary/5 border-l-4 border-l-primary" : "hover:bg-slate-50"
                                     )}
                                 >
-                                    <span className={cn(
+                                    <button
+                                        onClick={() => {
+                                            setSelectedQuestionIndex(index);
+                                            if (viewMode === 'item-analysis') {
+                                                const element = document.getElementById(`analysis-question-${q.id}`);
+                                                element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            }
+                                        }}
+                                        className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left"
+                                    >
+                                        <span className={cn(
                                         "flex-shrink-0 w-6 h-6 rounded text-[10px] font-bold flex items-center justify-center transition-colors",
                                         (() => {
                                             const detail = questions.find(qd => (qd as LooseValue).exam_question_id === q.id || (qd as LooseValue).exam_question?.id === q.id);
@@ -979,53 +1023,65 @@ export default function ExamCorrectionPage() {
                                             if (detail.is_correct === false) return "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400";
                                             return "bg-slate-100 text-slate-400";
                                         })()
-                                    )}>
-                                        {(index + 1).toString().padStart(2, '0')}
-                                    </span>
-                                    <div className="flex-grow overflow-hidden text-left flex flex-col items-start gap-0.5">
-                                        <div className="flex items-center gap-2 w-full overflow-hidden">
-                                            <p
-                                                className={cn(
-                                                    "text-xs truncate flex-1",
-                                                    selectedQuestionIndex === index ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-500"
-                                                )}
-                                                dangerouslySetInnerHTML={{ __html: (q.content || q.question_content || '').replace(/<[^>]*>/g, '') || `Question ${index + 1}` }}
-                                            />
-                                            {(() => {
-                                                const status = correctionStatuses.find(s => s.exam_question_id === q.id);
-                                                if (status?.status === 'processing') return (
-                                                    <div className="flex items-center gap-1.5 px-2 py-0.5 bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 rounded-full border border-blue-200 dark:border-blue-800 animate-pulse shrink-0">
-                                                        <RefreshCw className="w-2.5 h-2.5 animate-spin" />
-                                                        <span className="text-[8px] font-black uppercase">AI</span>
-                                                    </div>
-                                                );
-                                                if (status?.status === 'completed' || (status && status.total_to_correct > 0 && status.corrected_count >= status.total_to_correct)) return (
-                                                    <div className="flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 rounded-full border border-emerald-200 dark:border-emerald-800 shrink-0">
-                                                        <CheckCircle2 className="w-3 h-3" />
-                                                        <span className="text-[8px] font-black uppercase">Done</span>
-                                                    </div>
-                                                );
-                                                return null;
-                                            })()}
-                                        </div>
-                                        <div className="flex items-center gap-1.5">
-                                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">
-                                                Type: {(q.question_type || '').replace('_', ' ')}
-                                            </p>
-                                            {(() => {
-                                                const status = correctionStatuses.find(s => s.exam_question_id === q.id);
-                                                if (status && status.total_to_correct > 0) {
-                                                    return (
-                                                        <span className="text-[9px] font-black text-slate-400 bg-slate-100 dark:bg-slate-800 px-1 rounded">
-                                                            {status.corrected_count}/{status.total_to_correct}
-                                                        </span>
+                                        )}>
+                                            {(index + 1).toString().padStart(2, '0')}
+                                        </span>
+                                        <div className="flex flex-grow flex-col items-start gap-0.5 overflow-hidden text-left">
+                                            <div className="flex w-full items-center gap-2 overflow-hidden">
+                                                <p
+                                                    className={cn(
+                                                        "flex-1 truncate text-xs",
+                                                        selectedQuestionIndex === index ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-500"
+                                                    )}
+                                                    dangerouslySetInnerHTML={{ __html: (q.content || q.question_content || '').replace(/<[^>]*>/g, '') || `Question ${index + 1}` }}
+                                                />
+                                                {(() => {
+                                                    const status = correctionStatuses.find(s => s.exam_question_id === q.id);
+                                                    if (status?.status === 'processing') return (
+                                                        <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-blue-600 dark:border-blue-800 dark:bg-blue-500/10 dark:text-blue-400">
+                                                            <RefreshCw className="h-2.5 w-2.5 animate-spin" />
+                                                            <span className="text-[8px] font-black uppercase">AI</span>
+                                                        </div>
                                                     );
-                                                }
-                                                return null;
-                                            })()}
+                                                    if (status?.status === 'completed' || (status && status.total_to_correct > 0 && status.corrected_count >= status.total_to_correct)) return (
+                                                        <div className="flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-600 dark:border-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                                            <CheckCircle2 className="h-3 w-3" />
+                                                            <span className="text-[8px] font-black uppercase">Done</span>
+                                                        </div>
+                                                    );
+                                                    return null;
+                                                })()}
+                                            </div>
+                                            <div className="flex items-center gap-1.5">
+                                                <p className="text-[9px] font-bold uppercase tracking-tighter text-slate-400">
+                                                    Type: {(q.question_type || '').replace('_', ' ')}
+                                                </p>
+                                                {(() => {
+                                                    const status = correctionStatuses.find(s => s.exam_question_id === q.id);
+                                                    if (status && status.total_to_correct > 0) {
+                                                        return (
+                                                            <span className="rounded bg-slate-100 px-1 text-[9px] font-black text-slate-400 dark:bg-slate-800">
+                                                                {status.corrected_count}/{status.total_to_correct}
+                                                            </span>
+                                                        );
+                                                    }
+                                                    return null;
+                                                })()}
+                                            </div>
                                         </div>
-                                    </div>
-                                </button>
+                                    </button>
+                                    {viewMode === 'by-question' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setPreviewQuestionIndex(index)}
+                                            title={`Preview soal ${index + 1}`}
+                                            aria-label={`Preview soal ${index + 1}`}
+                                            className="mr-3 rounded-lg p-2 text-slate-400 transition-colors hover:bg-primary/10 hover:text-primary"
+                                        >
+                                            <BookOpen className="h-4 w-4" />
+                                        </button>
+                                    )}
+                                </div>
                             ))}
                         </div>
                     </>
@@ -1147,6 +1203,23 @@ export default function ExamCorrectionPage() {
                                         onChange={(e) => setStudentSearchQuery(e.target.value)}
                                     />
                                 </div>
+                                {viewMode === 'by-question' && (
+                                    <button
+                                        type="button"
+                                        onClick={handleToggleSelectAll}
+                                        disabled={filteredBulkAnswers.length === 0}
+                                        className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-[9px] font-black uppercase text-slate-500 transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50 dark:border-slate-700"
+                                    >
+                                        {filteredBulkAnswers.length > 0
+                                            && filteredBulkAnswers.every(answer => selectedAnswerIds.includes(answer.id))
+                                            ? <MinusCircle className="h-3.5 w-3.5" />
+                                            : <Check className="h-3.5 w-3.5" />}
+                                        {filteredBulkAnswers.length > 0
+                                            && filteredBulkAnswers.every(answer => selectedAnswerIds.includes(answer.id))
+                                            ? 'Deselect All'
+                                            : 'Select All'}
+                                    </button>
+                                )}
                             </div>
                         </div>
                         <div className="flex-grow overflow-y-auto custom-scrollbar">
@@ -1226,10 +1299,6 @@ export default function ExamCorrectionPage() {
     const currentQuestion = viewMode === 'by-student'
         ? questions[selectedQuestionIndex]
         : masterQuestions[selectedQuestionIndex];
-
-    const currentQuestionContent = viewMode === 'by-student'
-        ? currentQuestion?.question_content || (currentQuestion as LooseValue)?.exam_question?.content
-        : currentQuestion?.content || currentQuestion?.question_content || '';
 
     return (
         <div className="h-screen flex flex-col overflow-hidden bg-slate-50 dark:bg-background-dark font-lexend">
@@ -1588,15 +1657,10 @@ export default function ExamCorrectionPage() {
                                 </motion.div>
                             ) : viewMode === 'by-question' ? (
                                 <CorrectionByQuestion
-                                    examId={id!}
                                     selectedQuestionIndex={selectedQuestionIndex}
                                     masterQuestions={masterQuestions}
-                                    currentQuestionContent={currentQuestionContent}
-                                    currentQuestionType={currentQuestion?.question_type}
-                                    handleToggleSelectAll={handleToggleSelectAll}
                                     selectedAnswerIds={selectedAnswerIds}
                                     bulkAnswers={filteredBulkAnswers}
-                                    setSelectedQuestionIndex={setSelectedQuestionIndex}
                                     isBulkLoading={isBulkLoading}
                                     toggleAnswerSelection={toggleAnswerSelection}
                                     handleUpdateCorrection={handleUpdateCorrection}
@@ -1606,11 +1670,8 @@ export default function ExamCorrectionPage() {
                                     setIsPartialModalOpen={setIsPartialModalOpen}
                                     isAdmin={user?.role === 'admin' || user?.role === 'teacher'}
                                     setBulkAnswers={setBulkAnswers}
-                                    onRefresh={() => {
-                                        fetchSessions();
-                                        const currentQuestionId = masterQuestions[selectedQuestionIndex]?.id;
-                                        if (currentQuestionId) fetchByQuestion(currentQuestionId);
-                                    }}
+                                    previewQuestionIndex={previewQuestionIndex}
+                                    onClosePreview={() => setPreviewQuestionIndex(null)}
                                 />
                             ) : viewMode === 'item-analysis' ? (
                                 <ItemAnalysisTab examId={id!} />

@@ -6,13 +6,9 @@ import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import CorrectionDisplay from '@/components/questions/correction/CorrectionDisplay';
 import MathRenderer from '@/components/ui/MathRenderer';
-import { EXCLUDED_PARTIAL_TYPES, NEEDS_DOUBLE_CORRECTION_TYPES } from '../ExamCorrectionPage';
+import { EXCLUDED_PARTIAL_TYPES } from '../ExamCorrectionPage';
 import {
     AlertTriangle,
-    SquareMinus,
-    SquareCheck,
-    ChevronLeft,
-    ChevronRight,
     Check,
     Star,
     CheckCircle2,
@@ -25,12 +21,9 @@ import {
     Maximize,
     RotateCw,
     Edit3,
-    Undo2,
-    Sparkles
+    Undo2
 } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
-import { examApi } from '@/lib/api';
-import Swal from 'sweetalert2';
 
 import StudentMultipleChoiceInput from '@/components/questions/student-inputs/StudentMultipleChoiceInput';
 import StudentMultipleSelectionInput from '@/components/questions/student-inputs/StudentMultipleSelectionInput';
@@ -46,15 +39,10 @@ import StudentArrangeWordsInput from '@/components/questions/student-inputs/Stud
 import IntegrityBadge from '@/components/correction/IntegrityBadge';
 
 interface CorrectionByQuestionProps {
-    examId: string;
     selectedQuestionIndex: number;
     masterQuestions: LooseValue[];
-    currentQuestionContent: string;
-    currentQuestionType?: string;
-    handleToggleSelectAll: () => void;
     selectedAnswerIds: string[];
     bulkAnswers: LooseValue[];
-    setSelectedQuestionIndex: (index: number) => void;
     isBulkLoading: boolean;
     toggleAnswerSelection: (id: string) => void;
     handleUpdateCorrection: (score: number, isCorrect: boolean, detailIdOverride?: string, sessionIdOverride?: string, notes?: string) => void;
@@ -64,19 +52,15 @@ interface CorrectionByQuestionProps {
     setIsPartialModalOpen: (open: boolean) => void;
     isAdmin?: boolean;
     setBulkAnswers: (answers: LooseValue[]) => void;
-    onRefresh?: () => void;
+    previewQuestionIndex: number | null;
+    onClosePreview: () => void;
 }
 
 const CorrectionByQuestion: React.FC<CorrectionByQuestionProps> = ({
-    examId,
     selectedQuestionIndex,
     masterQuestions,
-    currentQuestionContent,
-    currentQuestionType,
-    handleToggleSelectAll,
     selectedAnswerIds,
     bulkAnswers,
-    setSelectedQuestionIndex,
     isBulkLoading,
     toggleAnswerSelection,
     handleUpdateCorrection,
@@ -85,81 +69,21 @@ const CorrectionByQuestion: React.FC<CorrectionByQuestionProps> = ({
     setPartialScoreData,
     setIsPartialModalOpen,
     setBulkAnswers,
-    onRefresh
+    previewQuestionIndex,
+    onClosePreview
 }) => {
-    const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
     const [editingAnswerId, setEditingAnswerId] = useState<string | null>(null);
     const [editedAnswer, setEditedAnswer] = useState<LooseValue>(null);
     const [isSavingAnswer, setIsSavingAnswer] = useState(false);
-    const [isAICorrecting, setIsAICorrecting] = useState(false);
 
     useEffect(() => {
-        setIsPreviewModalOpen(false);
         setEditingAnswerId(null);
         setEditedAnswer(null);
     }, [selectedQuestionIndex]);
 
-    const contentRaw = currentQuestionContent || '';
-
-    // Get current master question to extract reading material if LooseValue
-    const currentMasterQuestion = masterQuestions[selectedQuestionIndex];
-    const readingMaterial = currentMasterQuestion?.exam_reading_material || currentMasterQuestion?.exam_question?.exam_reading_material;
-    const currentQuestionId = currentMasterQuestion?.id;
-
-    const handleAICorrection = async () => {
-        if (!currentQuestionId) return;
-
-        const result = await Swal.fire({
-            title: 'Koreksi AI',
-            text: 'Pilih jawaban yang ingin diproses oleh AI.',
-            icon: 'question',
-            input: 'radio',
-            inputOptions: {
-                all: 'Semua jawaban (termasuk yang sudah dikoreksi)',
-                uncorrected: 'Hanya jawaban yang belum dikoreksi',
-            },
-            inputValue: 'uncorrected',
-            inputValidator: (value) => {
-                if (!value) {
-                    return 'Pilih cakupan koreksi terlebih dahulu.';
-                }
-                return undefined;
-            },
-            showCancelButton: true,
-            confirmButtonText: 'Mulai Koreksi',
-            cancelButtonText: 'Batal',
-            confirmButtonColor: '#6366f1',
-        });
-
-        if (!result.isConfirmed) return;
-
-        setIsAICorrecting(true);
-        try {
-            const onlyUncorrected = result.value === 'uncorrected';
-            const response = await examApi.aiCorrect(examId, {
-                exam_question_id: currentQuestionId,
-                only_uncorrected: onlyUncorrected,
-            });
-            await Swal.fire({
-                title: 'Berhasil',
-                text: response.message || (
-                    onlyUncorrected
-                        ? 'Koreksi AI untuk jawaban yang belum dikoreksi berhasil dijalankan.'
-                        : 'Koreksi AI untuk semua jawaban berhasil dijalankan.'
-                ),
-                icon: 'success',
-                timer: 2000,
-                showConfirmButton: false,
-                toast: true,
-                position: 'top-end',
-            });
-            onRefresh?.();
-        } catch (error: LooseValue) {
-            Swal.fire('Error', error.response?.data?.message || 'Gagal menjalankan koreksi AI.', 'error');
-        } finally {
-            setIsAICorrecting(false);
-        }
-    };
+    const previewQuestion = previewQuestionIndex === null ? null : masterQuestions[previewQuestionIndex];
+    const previewContent = previewQuestion?.content || previewQuestion?.question_content || '';
+    const readingMaterial = previewQuestion?.exam_reading_material || previewQuestion?.exam_question?.exam_reading_material;
 
     return (
         <motion.div
@@ -169,97 +93,6 @@ const CorrectionByQuestion: React.FC<CorrectionByQuestionProps> = ({
             exit={{ opacity: 0, y: -10 }}
             className="space-y-4"
         >
-            <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm sticky top-0 z-20">
-                <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-4 flex-1 overflow-hidden">
-                        <div className="flex flex-col gap-1 shrink-0 mt-1">
-                            <div className="flex items-center gap-2">
-                                <span className="px-3 py-1 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[9px] font-black uppercase tracking-wider rounded-lg border border-indigo-100 dark:border-indigo-500/20">
-                                    Q{(selectedQuestionIndex + 1).toString().padStart(2, '0')}
-                                </span>
-                                {currentQuestionType && (
-                                    <span className="px-2 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[8px] font-black uppercase tracking-widest rounded-lg border border-slate-200 dark:border-slate-700 truncate max-w-[100px]">
-                                        {currentQuestionType.replace(/_/g, ' ')}
-                                    </span>
-                                )}
-                            </div>
-                            {currentQuestionType && NEEDS_DOUBLE_CORRECTION_TYPES.includes(currentQuestionType) && (
-                                <span className="px-2 py-0.5 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[8px] font-black uppercase tracking-widest rounded-md border border-amber-200 dark:border-amber-500/20 flex items-center justify-center gap-1">
-                                    <AlertTriangle className="w-2.5 h-2.5" />
-                                    Needs Review
-                                </span>
-                            )}
-                        </div>
-                        <div className="flex flex-col flex-1 min-w-0">
-                            <div className="line-clamp-2">
-                                <MathRenderer
-                                    key={`math-${selectedQuestionIndex}`}
-                                    className="text-sm font-bold text-slate-900 dark:text-white leading-tight"
-                                    content={contentRaw}
-                                />
-                            </div>
-                            <button
-                                onClick={() => setIsPreviewModalOpen(true)}
-                                className="text-[10px] text-primary hover:text-primary/80 font-bold self-start mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors"
-                            >
-                                <BookOpen className="w-3.5 h-3.5" />
-                                Preview Soal
-                            </button>
-                        </div>
-                    </div>
-                    <div className="flex gap-2 items-center mt-1 shrink-0">
-                        {onRefresh && (
-                            <button
-                                onClick={onRefresh}
-                                className="p-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl text-slate-500 transition-all active:scale-95"
-                                title="Refresh Data"
-                            >
-                                <RotateCw className="w-3.5 h-3.5" />
-                            </button>
-                        )}
-                        <button
-                            onClick={handleAICorrection}
-                            disabled={isAICorrecting || !currentQuestionId}
-                            className="flex items-center gap-2 px-3 py-2 bg-indigo-500 text-white rounded-xl text-[10px] font-black uppercase hover:bg-indigo-600 disabled:opacity-50"
-                        >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            {isAICorrecting ? 'Memproses...' : 'Koreksi AI'}
-                        </button>
-                        <button
-                            onClick={handleToggleSelectAll}
-                            className={cn(
-                                "flex items-center gap-2 px-3 py-2 border rounded-xl transition-all text-[10px] font-black uppercase",
-                                selectedAnswerIds.length === bulkAnswers.length && bulkAnswers.length > 0
-                                    ? "bg-primary text-white border-primary"
-                                    : "border-slate-200 dark:border-slate-800 text-slate-400 hover:border-primary/50"
-                            )}
-                        >
-                            {selectedAnswerIds.length === bulkAnswers.length && bulkAnswers.length > 0 ? (
-                                <SquareMinus className="w-3.5 h-3.5" />
-                            ) : (
-                                <SquareCheck className="w-3.5 h-3.5" />
-                            )}
-                            {selectedAnswerIds.length === bulkAnswers.length && bulkAnswers.length > 0 ? 'Deselect All' : 'Select All'}
-                        </button>
-                        <div className="h-6 w-px bg-slate-100 dark:bg-slate-800 mx-1" />
-                        <button
-                            onClick={() => setSelectedQuestionIndex(Math.max(0, selectedQuestionIndex - 1))}
-                            disabled={selectedQuestionIndex === 0}
-                            className="p-2 border border-slate-200 dark:border-slate-800 text-slate-400 rounded-xl hover:bg-slate-50 disabled:opacity-30"
-                        >
-                            <ChevronLeft className="w-4 h-4" />
-                        </button>
-                        <button
-                            onClick={() => setSelectedQuestionIndex(Math.min(masterQuestions.length - 1, selectedQuestionIndex + 1))}
-                            disabled={selectedQuestionIndex === masterQuestions.length - 1}
-                            className="p-2 border border-slate-200 dark:border-slate-800 text-slate-400 rounded-xl hover:bg-slate-50 disabled:opacity-30"
-                        >
-                            <ChevronRight className="w-4 h-4" />
-                        </button>
-                    </div>
-                </div>
-            </div>
-
             {isBulkLoading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                     <div key={i} className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 animate-pulse space-y-4">
@@ -624,13 +457,13 @@ const CorrectionByQuestion: React.FC<CorrectionByQuestionProps> = ({
             )}
 
             <AnimatePresence>
-                {isPreviewModalOpen && (
+                {previewQuestion && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm"
-                        onClick={() => setIsPreviewModalOpen(false)}
+                        onClick={onClosePreview}
                     >
                         <motion.div
                             initial={{ scale: 0.95, opacity: 0, y: 20 }}
@@ -645,7 +478,7 @@ const CorrectionByQuestion: React.FC<CorrectionByQuestionProps> = ({
                                     Preview Soal
                                 </h3>
                                 <button
-                                    onClick={() => setIsPreviewModalOpen(false)}
+                                    onClick={onClosePreview}
                                     className="p-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-full text-slate-500 transition-colors"
                                 >
                                     <X className="w-5 h-5" />
@@ -694,7 +527,7 @@ const CorrectionByQuestion: React.FC<CorrectionByQuestionProps> = ({
                                 <div style={{ fontSize: '18px' }} className="zoom-container">
                                     <MathRenderer
                                         className="font-medium leading-relaxed text-slate-900 dark:text-white"
-                                        content={contentRaw}
+                                        content={previewContent}
                                     />
                                 </div>
                             </div>
