@@ -107,6 +107,7 @@ export default function ExamCorrectionPage() {
     const [questions, setQuestions] = useState<QuestionDetail[]>([]); // Details for selected session (By Student)
     const [selectedQuestionIndex, setSelectedQuestionIndex] = useState(0);
     const [previewQuestionIndex, setPreviewQuestionIndex] = useState<number | null>(null);
+    const [isStudentPreviewModalOpen, setIsStudentPreviewModalOpen] = useState(false);
 
     const [isAttemptDropdownOpen, setIsAttemptDropdownOpen] = useState(false);
     const attemptDropdownRef = useRef<HTMLDivElement>(null);
@@ -159,6 +160,10 @@ export default function ExamCorrectionPage() {
     useEffect(() => {
         setPreviewQuestionIndex(null);
     }, [selectedQuestionIndex, viewMode]);
+
+    useEffect(() => {
+        setIsStudentPreviewModalOpen(false);
+    }, [viewMode]);
 
     const [isAICorrecting, setIsAICorrecting] = useState(false);
     const [activeAICorrectionBatch, setActiveAICorrectionBatch] = useState<{ id: string; questionId?: string } | null>(null);
@@ -220,6 +225,20 @@ export default function ExamCorrectionPage() {
 
         return counts;
     }, { correct: 0, incorrect: 0, partial: 0 }), [filteredBulkAnswers]);
+
+    const activeStudentResultCounts = useMemo(() => questions.reduce((counts, answer) => {
+        const score = Number(answer.score_earned ?? 0);
+        const maxScore = Number(answer.max_score ?? 0);
+
+        if (answer.is_correct === true) {
+            if (score >= maxScore) counts.correct++;
+            else if (score > 0) counts.partial++;
+        } else if (answer.is_correct === false) {
+            counts.incorrect++;
+        }
+
+        return counts;
+    }, { correct: 0, incorrect: 0, partial: 0 }), [questions]);
 
     const uniqueAttempts = useMemo(() => {
         return [...new Set(sessions.map(s => s.attempt_number))].filter(Boolean).sort() as number[];
@@ -1137,70 +1156,117 @@ export default function ExamCorrectionPage() {
                                 </button>
                             </div>
                             <span className="text-[9px] font-black text-slate-400 uppercase block mt-1 tracking-widest">Question List</span>
+                            <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Ringkasan hasil jawaban siswa">
+                                {isDetailLoading ? (
+                                    Array.from({ length: 3 }).map((_, index) => (
+                                        <Skeleton key={index} className="h-[52px] rounded-lg" />
+                                    ))
+                                ) : (
+                                    <>
+                                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-2 text-center dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                                            <div className="text-base font-black leading-none tabular-nums text-emerald-700 dark:text-emerald-400">
+                                                {activeStudentResultCounts.correct}
+                                            </div>
+                                            <div className="mt-1 text-[9px] font-bold text-emerald-700 dark:text-emerald-400">Benar</div>
+                                        </div>
+                                        <div className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-2 text-center dark:border-rose-500/20 dark:bg-rose-500/10">
+                                            <div className="text-base font-black leading-none tabular-nums text-rose-700 dark:text-rose-400">
+                                                {activeStudentResultCounts.incorrect}
+                                            </div>
+                                            <div className="mt-1 text-[9px] font-bold text-rose-700 dark:text-rose-400">Salah</div>
+                                        </div>
+                                        <div className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-center dark:border-amber-500/20 dark:bg-amber-500/10">
+                                            <div className="text-base font-black leading-none tabular-nums text-amber-700 dark:text-amber-400">
+                                                {activeStudentResultCounts.partial}
+                                            </div>
+                                            <div className="mt-1 text-[9px] font-bold text-amber-700 dark:text-amber-400">Sebagian</div>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
                         </div>
                         <div className="flex-grow overflow-y-auto custom-scrollbar">
                             {questions.map((q, index) => (
-                                <button
+                                <div
                                     key={q.id}
-                                    onClick={() => setSelectedQuestionIndex(index)}
                                     className={cn(
-                                        "w-full p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 text-left transition-all",
+                                        "flex items-center border-b border-slate-100 dark:border-slate-800 transition-all",
                                         selectedQuestionIndex === index ? "bg-primary/5 border-l-4 border-l-primary" : "hover:bg-slate-50"
                                     )}
                                 >
-                                    <span className={cn(
-                                        "flex-shrink-0 w-6 h-6 rounded text-[10px] font-bold flex items-center justify-center",
-                                        q.is_correct === true && q.score_earned === q.max_score ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400" :
-                                            q.is_correct === true && q.score_earned > 0 ? "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400" :
-                                                q.is_correct === false ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400" :
-                                                    "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
-                                    )}>
-                                        {(index + 1).toString().padStart(2, '0')}
-                                    </span>
-                                        <div className="flex items-center justify-between gap-2 w-full overflow-hidden">
-                                            <p
-                                                className={cn(
-                                                    "text-xs truncate flex-1",
-                                                    selectedQuestionIndex === index ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-500"
-                                                )}
-                                                dangerouslySetInnerHTML={{ __html: (q.question_content || '').replace(/<[^>]*>/g, '') || `Question ${index + 1}` }}
-                                            />
-                                            {(() => {
-                                                const status = correctionStatuses.find(s => s.exam_question_id === q.id);
-                                                if (status?.status === 'processing') return (
-                                                    <div className="flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 rounded-lg border border-blue-100 shrink-0 animate-pulse">
-                                                        <RefreshCw className="w-2 h-2 animate-spin" />
-                                                    </div>
-                                                );
-                                                if (status?.status === 'completed' || (status && status.total_to_correct > 0 && status.corrected_count >= status.total_to_correct)) return (
-                                                    <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
-                                                );
-                                                if (NEEDS_DOUBLE_CORRECTION_TYPES.includes(q.question_type)) {
-                                                    const isPartiallyCorrectedCount = (status?.corrected_count ?? 0);
-                                                    return isPartiallyCorrectedCount > 0 
-                                                        ? <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-                                                        : <div className="w-2 h-2 rounded-full bg-slate-200 shrink-0" />;
-                                                }
-                                                return null;
-                                            })()}
-                                        </div>
-                                        <div className="flex items-center justify-between w-full">
-                                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">
-                                                Type: {(q.question_type || '').replace(/_/g, ' ')}
-                                            </p>
-                                            {(() => {
-                                                const status = correctionStatuses.find(s => s.exam_question_id === q.id);
-                                                if (status && status.total_to_correct > 0) {
-                                                    return (
-                                                        <span className="text-[9px] font-black text-slate-400 bg-slate-50 dark:bg-slate-800 px-1 rounded tabular-nums border border-slate-100 dark:border-slate-800">
-                                                            {status.corrected_count}/{status.total_to_correct}
-                                                        </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedQuestionIndex(index)}
+                                        className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left"
+                                    >
+                                        <span className={cn(
+                                            "flex-shrink-0 w-6 h-6 rounded text-[10px] font-bold flex items-center justify-center",
+                                            q.is_correct === true && q.score_earned === q.max_score ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400" :
+                                                q.is_correct === true && q.score_earned > 0 ? "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400" :
+                                                    q.is_correct === false ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400" :
+                                                        "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+                                        )}>
+                                            {(index + 1).toString().padStart(2, '0')}
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center justify-between gap-2 overflow-hidden">
+                                                <p
+                                                    className={cn(
+                                                        "text-xs truncate flex-1",
+                                                        selectedQuestionIndex === index ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-500"
+                                                    )}
+                                                    dangerouslySetInnerHTML={{ __html: (q.question_content || '').replace(/<[^>]*>/g, '') || `Question ${index + 1}` }}
+                                                />
+                                                {(() => {
+                                                    const status = correctionStatuses.find(s => s.exam_question_id === q.id);
+                                                    if (status?.status === 'processing') return (
+                                                        <div className="flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 rounded-lg border border-blue-100 shrink-0 animate-pulse">
+                                                            <RefreshCw className="w-2 h-2 animate-spin" />
+                                                        </div>
                                                     );
-                                                }
-                                                return null;
-                                            })()}
+                                                    if (status?.status === 'completed' || (status && status.total_to_correct > 0 && status.corrected_count >= status.total_to_correct)) return (
+                                                        <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
+                                                    );
+                                                    if (NEEDS_DOUBLE_CORRECTION_TYPES.includes(q.question_type)) {
+                                                        const isPartiallyCorrectedCount = (status?.corrected_count ?? 0);
+                                                        return isPartiallyCorrectedCount > 0
+                                                            ? <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                                                            : <div className="w-2 h-2 rounded-full bg-slate-200 shrink-0" />;
+                                                    }
+                                                    return null;
+                                                })()}
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">
+                                                    Type: {(q.question_type || '').replace(/_/g, ' ')}
+                                                </p>
+                                                {(() => {
+                                                    const status = correctionStatuses.find(s => s.exam_question_id === q.id);
+                                                    if (status && status.total_to_correct > 0) {
+                                                        return (
+                                                            <span className="text-[9px] font-black text-slate-400 bg-slate-50 dark:bg-slate-800 px-1 rounded tabular-nums border border-slate-100 dark:border-slate-800">
+                                                                {status.corrected_count}/{status.total_to_correct}
+                                                            </span>
+                                                        );
+                                                    }
+                                                    return null;
+                                                })()}
+                                            </div>
                                         </div>
-                                </button>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedQuestionIndex(index);
+                                            setIsStudentPreviewModalOpen(true);
+                                        }}
+                                        title={`Preview soal ${index + 1}`}
+                                        aria-label={`Preview soal ${index + 1}`}
+                                        className="mr-3 rounded-lg p-2 text-slate-400 transition-colors hover:bg-primary/10 hover:text-primary"
+                                    >
+                                        <BookOpen className="h-4 w-4" />
+                                    </button>
+                                </div>
                             ))}
                         </div>
                     </>
@@ -1684,6 +1750,8 @@ export default function ExamCorrectionPage() {
                                         isDetailLoading={isDetailLoading}
                                         selectedQuestionIndex={selectedQuestionIndex}
                                         setSelectedQuestionIndex={setSelectedQuestionIndex}
+                                        isPreviewModalOpen={isStudentPreviewModalOpen}
+                                        setIsPreviewModalOpen={setIsStudentPreviewModalOpen}
                                         handleUpdateCorrection={handleUpdateCorrection}
                                         handleUpdateStudentAnswer={handleUpdateStudentAnswer}
                                         handleRestoreStudentAnswer={handleRestoreStudentAnswer}

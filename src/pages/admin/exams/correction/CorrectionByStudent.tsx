@@ -47,6 +47,8 @@ interface CorrectionByStudentProps {
     isDetailLoading: boolean;
     selectedQuestionIndex: number;
     setSelectedQuestionIndex: (index: number) => void;
+    isPreviewModalOpen: boolean;
+    setIsPreviewModalOpen: (open: boolean) => void;
     handleUpdateCorrection: (score: number, isCorrect: boolean, detailIdOverride?: string, sessionIdOverride?: string, notes?: string) => void;
     handleUpdateStudentAnswer: (detailId: string, sessionId: string, studentAnswer: string | string[] | number[]) => void;
     handleRestoreStudentAnswer: (detailId: string, sessionId: string) => void;
@@ -66,6 +68,8 @@ const CorrectionByStudent: React.FC<CorrectionByStudentProps> = ({
     isDetailLoading,
     selectedQuestionIndex,
     setSelectedQuestionIndex,
+    isPreviewModalOpen,
+    setIsPreviewModalOpen,
     handleUpdateCorrection,
     handleUpdateStudentAnswer,
     handleRestoreStudentAnswer,
@@ -78,17 +82,19 @@ const CorrectionByStudent: React.FC<CorrectionByStudentProps> = ({
     onRefresh
 }) => {
     const currentSession = sessions.find(s => s.id === selectedSessionId);
-    const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
     const [isEditingAnswer, setIsEditingAnswer] = useState(false);
     const [editedAnswer, setEditedAnswer] = useState<LooseValue>(null);
     const [isSavingAnswer, setIsSavingAnswer] = useState(false);
     const [isAICorrecting, setIsAICorrecting] = useState(false);
 
     useEffect(() => {
-        setIsPreviewModalOpen(false);
         setIsEditingAnswer(false);
         setEditedAnswer(null);
     }, [selectedQuestionIndex, selectedSessionId]);
+
+    useEffect(() => {
+        setIsPreviewModalOpen(false);
+    }, [selectedSessionId, setIsPreviewModalOpen]);
 
     const contentRaw = currentQuestion?.question_content || (currentQuestion as LooseValue)?.exam_question?.content || (currentQuestion as LooseValue)?.content || '';
     const readingMaterial = (currentQuestion as LooseValue)?.exam_reading_material || (currentQuestion as LooseValue)?.exam_question?.exam_reading_material;
