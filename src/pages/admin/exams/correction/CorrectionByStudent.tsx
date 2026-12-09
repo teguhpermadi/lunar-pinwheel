@@ -44,7 +44,6 @@ import IntegrityBadge from '@/components/correction/IntegrityBadge';
 interface CorrectionByStudentProps {
     examId: string;
     currentQuestion: QuestionDetail | null;
-    isDetailLoading: boolean;
     selectedQuestionIndex: number;
     setSelectedQuestionIndex: (index: number) => void;
     isPreviewModalOpen: boolean;
@@ -65,7 +64,6 @@ interface CorrectionByStudentProps {
 const CorrectionByStudent: React.FC<CorrectionByStudentProps> = ({
     examId,
     currentQuestion,
-    isDetailLoading,
     selectedQuestionIndex,
     setSelectedQuestionIndex,
     isPreviewModalOpen,
@@ -165,7 +163,7 @@ const CorrectionByStudent: React.FC<CorrectionByStudentProps> = ({
             exit={{ opacity: 0, y: -10 }}
             className="space-y-4"
         >
-            {isDetailLoading || !currentQuestion ? (
+            {!currentQuestion ? (
                 <div className="space-y-6 animate-pulse">
                     <Skeleton className="h-[200px] w-full rounded-2xl" />
                     <Skeleton className="h-[300px] w-full rounded-2xl" />

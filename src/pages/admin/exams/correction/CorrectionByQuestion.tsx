@@ -93,7 +93,7 @@ const CorrectionByQuestion: React.FC<CorrectionByQuestionProps> = ({
             exit={{ opacity: 0, y: -10 }}
             className="space-y-4"
         >
-            {isBulkLoading ? (
+            {isBulkLoading && bulkAnswers.length === 0 ? (
                 Array.from({ length: 3 }).map((_, i) => (
                     <div key={i} className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 animate-pulse space-y-4">
                         <Skeleton className="h-8 w-40 rounded-lg" />

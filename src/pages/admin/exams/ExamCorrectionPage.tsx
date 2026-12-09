@@ -105,6 +105,7 @@ export default function ExamCorrectionPage() {
     const [sessions, setSessions] = useState<StudentSession[]>([]);
     const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
     const [questions, setQuestions] = useState<QuestionDetail[]>([]); // Details for selected session (By Student)
+    const detailSessionIdRef = useRef<string | null>(null);
     const [selectedQuestionIndex, setSelectedQuestionIndex] = useState(0);
     const [previewQuestionIndex, setPreviewQuestionIndex] = useState<number | null>(null);
     const [isStudentPreviewModalOpen, setIsStudentPreviewModalOpen] = useState(false);
@@ -141,6 +142,7 @@ export default function ExamCorrectionPage() {
     const [masterQuestions, setMasterQuestions] = useState<LooseValue[]>([]); // All questions in the exam
     const [correctionStatuses, setCorrectionStatuses] = useState<QuestionCorrectionStatus[]>([]);
     const [bulkAnswers, setBulkAnswers] = useState<LooseValue[]>([]); // Answers for a specific question across all students
+    const bulkQuestionIdRef = useRef<string | null>(null);
     const [selectedAnswerIds, setSelectedAnswerIds] = useState<string[]>([]);
     const [passFailStats, setPassFailStats] = useState<{ total: number; passed: number; failed: number; not_yet_graded: number } | null>(null);
 
@@ -324,6 +326,10 @@ export default function ExamCorrectionPage() {
 
     const fetchDetail = useCallback(async (sessionId: string) => {
         if (!id) return;
+        if (detailSessionIdRef.current !== sessionId) {
+            setQuestions([]);
+            detailSessionIdRef.current = sessionId;
+        }
         setIsDetailLoading(true);
         try {
             const response = await examApi.getCorrectionDetail(id, sessionId);
@@ -343,10 +349,13 @@ export default function ExamCorrectionPage() {
     const fetchByQuestion = useCallback(async (questionId: string) => {
         if (!id) return;
         setIsBulkLoading(true);
-        setBulkAnswers([]);
+        if (bulkQuestionIdRef.current !== questionId) {
+            setBulkAnswers([]);
+            bulkQuestionIdRef.current = questionId;
+        }
         try {
             const response = await examApi.getCorrectionByQuestion(id, questionId);
-            if (response.success) {
+            if (response.success && bulkQuestionIdRef.current === questionId) {
                 setBulkAnswers(response.data.answers || []);
             }
         } catch (error) {
@@ -916,7 +925,7 @@ export default function ExamCorrectionPage() {
                             </div>
                         </div>
                         <div className="flex-grow overflow-y-auto custom-scrollbar">
-                            {isSessionsLoading ? (
+                            {isSessionsLoading && sessions.length === 0 ? (
                                 Array.from({ length: 6 }).map((_, i) => (
                                     <div key={i} className="p-4 border-b border-slate-100 animate-pulse">
                                         <Skeleton className="h-8 w-full rounded" />
@@ -1334,7 +1343,7 @@ export default function ExamCorrectionPage() {
                             </div>
                         </div>
                         <div className="flex-grow overflow-y-auto custom-scrollbar">
-                            {isSessionsLoading ? (
+                            {isSessionsLoading && sessions.length === 0 ? (
                                 Array.from({ length: 10 }).map((_, i) => (
                                     <Skeleton key={i} className="h-12 w-full mb-1" />
                                 ))
@@ -1747,7 +1756,6 @@ export default function ExamCorrectionPage() {
                                     <CorrectionByStudent
                                         examId={id!}
                                         currentQuestion={currentQuestion}
-                                        isDetailLoading={isDetailLoading}
                                         selectedQuestionIndex={selectedQuestionIndex}
                                         setSelectedQuestionIndex={setSelectedQuestionIndex}
                                         isPreviewModalOpen={isStudentPreviewModalOpen}
