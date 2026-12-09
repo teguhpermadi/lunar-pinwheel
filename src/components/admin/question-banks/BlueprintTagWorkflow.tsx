@@ -8,6 +8,7 @@ import {
     blueprintTagApi,
 } from '@/lib/api';
 import Swal from 'sweetalert2';
+import MathRenderer from '@/components/ui/MathRenderer';
 
 interface BlueprintTagWorkflowProps {
     questionBankId: string;
@@ -304,10 +305,6 @@ export default function BlueprintTagWorkflow({
                             </div>
                             <div className="space-y-3 max-h-[34rem] overflow-y-auto pr-1">
                                 {suggestions.map((suggestion, index) => {
-                                    const questionText = suggestion.question?.content
-                                        ?.replace(/<[^>]*>/g, ' ')
-                                        .replace(/\s+/g, ' ')
-                                        .trim() || 'Isi soal tidak tersedia';
                                     return (
                                         <article key={suggestion.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
                                             <div className="flex gap-3">
@@ -323,7 +320,10 @@ export default function BlueprintTagWorkflow({
                                                     <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
                                                         Soal {index + 1}
                                                     </p>
-                                                    <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-3">{questionText}</p>
+                                                    <MathRenderer
+                                                        className="text-sm text-slate-600 dark:text-slate-400 line-clamp-3"
+                                                        content={suggestion.question?.content || 'Isi soal tidak tersedia'}
+                                                    />
                                                     <div className="grid gap-1 text-xs text-slate-500">
                                                         <p><span className="font-bold">Submateri:</span> {suggestion.matched_subtopic || 'Tidak ditemukan'}</p>
                                                         <p><span className="font-bold">Indikator:</span> {suggestion.matched_indicator || 'Tidak ditemukan'}</p>
