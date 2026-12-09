@@ -1,4 +1,4 @@
-
+import RichTextEditor from '@/components/ui/RichTextEditor';
 
 interface EssayInputProps {
     // Essay might just rely on the main question content, but sometimes has keywords for auto-grading
@@ -24,10 +24,11 @@ export default function EssayInput({ keywords = '', onKeywordsChange }: EssayInp
                     <label className="block text-sm font-bold text-slate-500 uppercase tracking-widest">
                         Auto-grading Keywords <span className="text-xs font-normal lowercase text-slate-400">(Optional, comma separated)</span>
                     </label>
-                    <textarea
+                    <RichTextEditor
                         value={keywords}
-                        onChange={(e) => onKeywordsChange(e.target.value)}
-                        className="w-full h-24 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-xl p-4 text-sm focus:ring-primary focus:border-primary transition-all resize-none outline-none border"
+                        onChange={onKeywordsChange}
+                        className="text-sm"
+                        minHeight="min-h-[96px]"
                         placeholder="e.g. photosynthesis, light, energy"
                     />
                 </div>
