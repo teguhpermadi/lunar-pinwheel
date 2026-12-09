@@ -674,6 +674,83 @@ export const questionBankApi = {
     }
 };
 
+export interface BlueprintTagSuggestion {
+    id: string;
+    question_id: string;
+    matched_subtopic: string | null;
+    matched_indicator: string | null;
+    confidence: number | null;
+    reason: string | null;
+    reviewed_tag: string | null;
+    selected: boolean;
+    question?: Question;
+}
+
+export interface BlueprintTagRun {
+    id: string;
+    question_bank_id: string;
+    source_filename: string;
+    status: 'waiting_for_questions' | 'queued' | 'processing' | 'ready_for_review' | 'completed' | 'failed';
+    total_questions: number;
+    processed_questions: number;
+    failure_message: string | null;
+    suggestions: BlueprintTagSuggestion[];
+}
+
+export const blueprintTagApi = {
+    getLatest: async (questionBankId: string) => {
+        const response = await api.get(`/question-banks/${questionBankId}/blueprint-tags/latest`);
+        return response.data;
+    },
+    upload: async (questionBankId: string, file: File) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        const response = await api.post(`/question-banks/${questionBankId}/blueprint-tags`, formData, {
+            headers: { 'Content-Type': undefined },
+        });
+        return response.data;
+    },
+    analyze: async (runId: string) => {
+        const response = await api.post(`/blueprint-tag-runs/${runId}/analyze`);
+        return response.data;
+    },
+    getRun: async (runId: string) => {
+        const response = await api.get(`/blueprint-tag-runs/${runId}`);
+        return response.data;
+    },
+    saveReview: async (runId: string, suggestions: Array<{ id: string; selected: boolean; tag_name: string }>) => {
+        const response = await api.put(`/blueprint-tag-runs/${runId}/review`, { suggestions });
+        return response.data;
+    },
+    apply: async (runId: string) => {
+        const response = await api.post(`/blueprint-tag-runs/${runId}/apply`);
+        return response.data;
+    },
+};
+
+export interface AppNotification {
+    id: string;
+    data: {
+        title?: string;
+        message?: string;
+        url?: string;
+        [key: string]: LooseValue;
+    };
+    read_at: string | null;
+    created_at: string;
+}
+
+export const notificationApi = {
+    getNotifications: async () => {
+        const response = await api.get('/notifications');
+        return response.data;
+    },
+    markAsRead: async (id: string) => {
+        const response = await api.post(`/notifications/${id}/read`);
+        return response.data;
+    },
+};
+
 export interface QuestionOption {
     id: string;
     question_id: string;

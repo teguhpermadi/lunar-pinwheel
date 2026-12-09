@@ -15,6 +15,7 @@ import QuestionTagInput from '@/components/questions/QuestionTagInput';
 import ReadingMaterialSelector from '@/components/questions/ReadingMaterialSelector';
 import MathRenderer from '@/components/ui/MathRenderer';
 import QuestionBankSettingsModal from '@/components/admin/question-banks/QuestionBankSettingsModal';
+import BlueprintTagWorkflow from '@/components/admin/question-banks/BlueprintTagWorkflow';
 import WordImportModal from '@/components/admin/question-banks/WordImportModal';
 import MediaModal from '@/components/questions/MediaModal';
 import ReadingMaterialPreviewModal from '@/components/admin/reading-materials/ReadingMaterialPreviewModal';
@@ -366,6 +367,12 @@ export default function EditQuestionBank() {
                         </div> */}
 
                         {/* Question List */}
+                        <BlueprintTagWorkflow
+                            questionBankId={id || ''}
+                            questionCount={questions.length}
+                            onApplied={fetchBank}
+                        />
+
                         <div className="space-y-6">
                             {questions.map((question, index) => {
                                 const isSelected = selectedQuestions.includes(question.id);
